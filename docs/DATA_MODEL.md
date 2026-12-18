@@ -22,7 +22,7 @@ MongoDB collections use Mongoose schemas with timestamps, strict field allowlist
 - `customer`: `fullName`, `email`, `phone`.
 - `delivery`: `addressLine1`, optional `addressLine2`, `city`, optional `region`, optional `postalCode`; country and requiredness need confirmation.
 - `items[]`: product reference plus immutable `name`, `sku`, unit `pricePaisa`, `quantity`, and image URL snapshot.
-- `subtotalPaisa`, `totalPaisa`, `customerNote`, `staffNotes[]`, and status/audit events `{ from, to, actorId, at, note }`.
+- `subtotalPaisa`, `totalPaisa`, and `customerNote`. Private appended `staffNotes[]` hold a mutation ID, note, actor ID and name snapshot, and time. Private `statusHistory[]` holds the same attribution plus previous status, next status, and optional reason.
 - Timestamps: `submittedAt`, `updatedAt`.
 - Proposed statuses: `new → reviewed → confirmed → fulfilled`; allow cancellation before fulfillment. Confirm meanings and transitions at Gate 1.
 - Indexes: unique `reference`; `{status, submittedAt desc}`; `submittedAt desc`.
@@ -30,9 +30,9 @@ MongoDB collections use Mongoose schemas with timestamps, strict field allowlist
 - The requested items and merchandise subtotal are saved as submitted snapshots. Submission does not reserve or decrement stock. Staff confirm shipping, taxes and availability during manual follow-up.
 
 ## AdminUser and AdminSession
-- `AdminUser`: normalized unique `email`, `displayName`, `passwordHash`, `role: admin`, `active`, timestamps. Never store plaintext passwords.
-- `AdminSession` (proposed server-side sessions): hashed opaque token, `adminUserId`, `expiresAt`, `lastSeenAt`, timestamps; TTL index on `expiresAt`.
-- Use secure, HttpOnly, SameSite cookies, CSRF protection on state-changing requests, login throttling, and password hashing. Session policy needs Gate 1 confirmation.
+- `AdminUser`: normalized unique `email`, `displayName`, private scrypt `passwordHash`, `role: admin`, `active`, timestamps.
+- `AdminSession`: HMAC of the opaque token, `adminId`, absolute `expiresAt`, `idleExpiresAt`, timestamps. Idle expiry has a TTL index. The API checks both deadlines and account activity.
+- `AdminLoginAttempt`: private HMAC key for the normalized email and rate-limit window, attempt count, and expiry with a TTL index.
 
 ## Relationships and deletion
 Products reference one Brand and multiple Categories; OrderRequest items retain a snapshot and do not depend on current Product fields to display. Prefer soft archive for catalog entities. Confirm whether staff may delete drafts or only archive them.

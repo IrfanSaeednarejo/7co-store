@@ -86,17 +86,33 @@
 - Files: `shared/**`, `server/src/**`, `client/app/checkout/**`, `client/app/order-confirmation/**`, tests, checkout/confirmation specs.
 - Done when: one safe request is created, no payment fields exist, PII is protected, and duplicate/unavailable submissions are handled.
 
-### T07 — Admin authentication
+### T07 — Admin authentication (ready for review)
+- The user approved checkout and authorized staff sign-in. Added `/admin/login`, a protected workspace, the session and logout API, and server access checks for future admin routes.
+- The interactive provisioning command in [ADMIN_SETUP.md](ADMIN_SETUP.md) hashes passwords with scrypt and creates accounts without overwriting existing email addresses.
+- Staff sessions use opaque cookie tokens, server-side expiry and revocation, a 30-minute default idle limit, and an eight-hour default absolute limit. Protected writes require the configured origin and a session-bound CSRF token. Login attempts are throttled.
+- Browser review uses synthetic staff data. Production proxy IP handling and perimeter throttling depend on the deployment topology.
+- Lint, strict typecheck and production build passed. Isolated MongoDB and Chrome checks at 390 px and 1440 px verified sign-in, safe return paths, token rotation, logout across tabs, idle and absolute expiry, disabled accounts, origin and CSRF checks, throttling and production cookie flags. The interactive provisioning command created a synthetic account with password echo suppressed.
+- Admin orders and dashboard metrics await review of this slice.
 - Scope: admin session/bootstrap, protected layout/routes, login/logout, CSRF/rate limits.
 - Files: `server/src/auth/**`, `server/src/models/AdminUser*`, `client/app/admin/login/**`, middleware and tests.
 - Done when: protected routes reject unauthenticated access; session/logout/expiry and throttling behave as approved.
 
-### T08 — Admin Orders
+### T08 — Admin Orders (ready for review)
+- The user approved staff authentication and authorized admin order processing. Added the queue, workload counts, protected order details, status updates and internal notes.
+- Order filters use reference prefixes, status, PKT calendar dates, sorting and pagination. Contact and delivery details and staff activity are available on authorized detail views.
+- D-008 is implemented for review. Status updates compare the expected current state and save the audit entry in the same database update. Notes and status changes can be replayed with the same mutation ID after a lost response.
+- Lint, strict typecheck and production build passed. Isolated MongoDB checks covered authorization, CSRF, calendar boundaries, pagination, competing status changes, repeated mutations, and public receipt privacy. Chrome at 390 px and 1440 px verified reference search, filters, keyboard focus, notes, status changes and missing-order handling. Review captures use synthetic records.
+- Catalog management awaits review of this slice.
 - Scope: dashboard, order list/detail, filters, audit trail, approved status workflow and staff notes.
 - Files: admin API/controllers/models, `client/app/admin/**`, tests, admin order specs.
 - Done when: staff can safely find and process requests; invalid transitions conflict; PII stays admin-only.
 
-### T09 — Admin Products, Categories, and Brands
+### T09 — Admin Products, Categories, and Brands (ready for review)
+- The user approved admin orders and authorized catalog management. Added protected product, category and brand screens with search, filtering, pagination, create/edit, and soft archive.
+- Implemented review defaults for publishing, media limits and archive conflicts. Product publishing and taxonomy edits coordinate through MongoDB transactions. Catalog writes require a replica set. See [ADMIN_CATALOG.md](ADMIN_CATALOG.md).
+- Staff can upload signed JPEG, PNG and WebP images, verify them through Cloudinary, reorder them, edit alt text and detach them. No live Cloudinary writes were made during verification.
+- Lint, strict TypeScript and production build passed. An isolated MongoDB replica set and mocked Cloudinary API verified authentication, signed field restrictions, image limits and metadata, stale revisions, conflicting taxonomy changes, and public publication and archive. Chrome at 390 px and 1440 px covered the product form, unsaved-change prompt, image reorder, and category and brand editing. Review screenshots use synthetic products and placeholder images.
+- Homepage work awaits review of this slice.
 - Scope: catalog CRUD/archive, validation, Cloudinary signed uploads, category/brand management.
 - Files: catalog admin API/models, `client/app/admin/products/**`, categories/brands pages, upload components, tests.
 - Done when: product changes publish correctly; uploads are constrained and secrets stay server-side; reference/archive rules are enforced.

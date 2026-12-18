@@ -8,7 +8,7 @@ Let staff inspect one order request and move it through its confirmed status wor
 - Change status only through allowed transitions and add internal notes.
 
 ## Data and API
-`GET /api/v1/admin/orders/:id`, `PATCH /api/v1/admin/orders/:id/status`, `PATCH /api/v1/admin/orders/:id/notes`. Requires admin session and CSRF protection. Proposed statuses live in D-008 pending Gate 1.
+`GET /api/v1/admin/orders/:id`, `PATCH /api/v1/admin/orders/:id/status`, `PATCH /api/v1/admin/orders/:id/notes`. Requires an admin session. Mutations require the storefront origin, CSRF token and a mutation ID. The review workflow is in D-008.
 
 ## Component tree
 `AdminLayout → BackLink → OrderHeader (reference/status/date) → CustomerAndDelivery → ItemSnapshotList → Totals → StatusWorkflow → StaffNotesAndHistory`.

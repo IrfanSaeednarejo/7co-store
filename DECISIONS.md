@@ -36,9 +36,10 @@
 - Build order: compile shared contracts before server/client typechecks and builds.
 
 ### D-008: Order request status workflow
-- Status: Proposed; confirm during planning.
+- Status: Implemented for review in the admin orders slice. Confirm the workflow before staff rollout.
 - Proposal: `new` → `reviewed` → `confirmed` → `fulfilled`, with cancellation before fulfillment.
 - Open point: Confirm what staff mean by “confirmed” and which transitions are valid.
+- Review behavior: only adjacent forward moves are allowed. Cancellation is allowed from new, reviewed or confirmed. Fulfilled and cancelled are final. Staff status changes do not adjust inventory, collect payment or send messages.
 
 ### D-009: Admin session and image upload flow
 - Status: Proposed; confirm during planning.

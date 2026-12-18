@@ -29,21 +29,25 @@ Product detail returns the product ID, slug, name, PKR price, descriptions, usab
 
 | Method and path | Request | Success | Errors |
 |---|---|---|---|
-| `POST /admin/auth/login` | `{email,password}` | `200 {data:{admin:{id,email,displayName}}}` plus secure session cookie | `400/422`, `401`, `429` |
-| `POST /admin/auth/logout` | authenticated cookie | `204`, clears cookie | `401` |
-| `GET /admin/auth/session` | authenticated cookie | `200 {data:{admin:{id,email,displayName}}}` | `401` |
-| `GET /admin/dashboard` | authenticated cookie | `200 {data:{orderCounts,latestOrders,catalogCounts}}` | `401/403` |
+| `POST /admin/auth/login` | `{email,password}` and the configured storefront origin | `200` plus session cookie and the session response below | `401`, `403`, `415/422`, `429`, `503` |
+| `POST /admin/auth/logout` | session cookie, storefront origin, and `X-CSRF-Token` | `204`, revokes session and clears cookie | `401/403`, `503` |
+| `GET /admin/auth/session` | session cookie | `200 {data:{admin:{id,email,displayName},csrfToken,expiresAt,expiresInMs}}` | `401`, `503` |
 
-Proposed session transport is an opaque secure, HttpOnly, SameSite cookie with server-side session storage and CSRF protection for mutations. Confirm session duration and CSRF approach before implementation.
+The browser uses an identical-origin Next.js relay. The API creates an opaque HttpOnly, SameSite=Strict session cookie and stores its HMAC in MongoDB. HTTPS uses the host-only `__Host-sevenco-admin` cookie with Secure. The only HTTP exception is local development over loopback. Defaults are 30 minutes idle and eight hours absolute. All future protected admin mutations require the exact storefront origin and the active session's CSRF token. Responses are private and non-cacheable.
 
 ## Admin orders
 
 | Method and path | Request | Success | Errors |
 |---|---|---|---|
+| `GET /admin/dashboard` | authenticated cookie | `200 {data:{new,reviewed,confirmed,fulfilled,cancelled}}` | `401/403`, `503` |
 | `GET /admin/orders` | `q`, `status`, `from`, `to`, `page`, `pageSize`, `sort` | `200 {data:OrderSummary[],meta}` | `400`, `401/403` |
 | `GET /admin/orders/:id` | Mongo ID | `200 {data:OrderDetail}` | `400`, `401/403`, `404` |
-| `PATCH /admin/orders/:id/status` | `{status,note?}` | `200 {data:OrderDetail}` | `400/422`, `401/403`, `404`, `409` invalid transition |
-| `PATCH /admin/orders/:id/notes` | `{note}` | `200 {data:OrderDetail}` | `400/422`, `401/403`, `404` |
+| `PATCH /admin/orders/:id/status` | `{mutationId,from,to,note?}` | `200 {data:OrderDetail}` | `422`, `401/403`, `404`, `409` stale status or invalid transition |
+| `PATCH /admin/orders/:id/notes` | `{mutationId,note}` | `200 {data:OrderDetail}` | `422`, `401/403`, `404`, `409` key reuse conflict |
+
+Order list search accepts an order reference prefix starting with `SV-`. Date bounds include the full selected calendar days in Pakistan Standard Time. Sorting uses submission time with a stable ID tie-break. The list includes customer display names, while contact information, delivery details, and internal notes are visible only on authorized detail responses. Line count measures distinct snapshot rows.
+
+Both mutations require the existing session cookie, storefront origin, and CSRF token. Send a UUID v4 as `mutationId` and reuse it after a lost response for an identical retry. Status changes check the expected `from` value and append the attributed event in the same update. See D-008 for the workflow under review.
 
 ## Admin catalog
 
@@ -53,14 +57,17 @@ Proposed session transport is an opaque secure, HttpOnly, SameSite cookie with s
 | `POST /admin/products` | `ProductInput` | `201 {data:Product}` | `400/422`, `401/403`, `409` duplicate slug/SKU |
 | `GET /admin/products/:id` | Mongo ID | `200 {data:Product}` | `400`, `401/403`, `404` |
 | `PATCH /admin/products/:id` | partial `ProductInput` | `200 {data:Product}` | `400/422`, `401/403`, `404`, `409` |
-| `DELETE /admin/products/:id` | Mongo ID | `204` (archive semantics proposed) | `400`, `401/403`, `404`, `409` referenced |
-| `POST /admin/uploads/signature` | `{filename,contentType}` | `200 {data:{cloudName,apiKey,timestamp,signature,folder,publicId}}` | `400/422`, `401/403`, `413/415`, `429` |
+| `DELETE /admin/products/:id` | Mongo ID and `{revision}` | `204`, archived | `422`, `401/403`, `404`, `409` stale revision |
+| `POST /admin/uploads/signature` | `{filename,contentType,bytes}` | `200` with signed upload fields and verification proof | `422`, `401/403`, `429`, `503` |
+| `POST /admin/uploads/verify` | `{publicId,expiresAt,proof}` | `200 {data:{publicId,secureUrl,width,height}}` | `401/403`, `409` upload pending, `422` rejected asset, `503` |
 | `GET /admin/categories` / `GET /admin/brands` | query/page | `200 {data:...}` | `400`, `401/403` |
 | `POST /admin/categories` / `POST /admin/brands` | respective input | `201 {data:...}` | `400/422`, `401/403`, `409` duplicate slug |
 | `PATCH /admin/categories/:id` / `PATCH /admin/brands/:id` | partial respective input | `200 {data:...}` | `400/422`, `401/403`, `404`, `409` |
-| `DELETE /admin/categories/:id` / `DELETE /admin/brands/:id` | ID | `204` (archive semantics proposed) | `400`, `401/403`, `404`, `409` referenced |
+| `DELETE /admin/categories/:id` / `DELETE /admin/brands/:id` | ID and `{revision}` | `204`, archived | `422`, `401/403`, `404`, `409` referenced or stale |
 
-The browser uploads directly to Cloudinary using a short-lived signature from the authenticated server. Restrict formats, size, and folder server-side. The server stores validated Cloudinary asset identifiers and HTTPS URLs with the product. Never send the API secret to the browser.
+Product and taxonomy updates include the current `revision` alongside edited fields. Archive requests send `{revision}` and preserve records. `GET /admin/catalog/options` supplies brand and category choices. Catalog writes use MongoDB transactions for reference integrity and require replica-set support.
+
+`POST /admin/uploads/signature` takes `{filename,contentType,bytes}` and issues an allowlisted signed request plus staff-bound verification proof. `POST /admin/uploads/verify` takes `{publicId,expiresAt,proof}` and verifies the image through Cloudinary before accepting it. Product writes take `images:[{publicId,alt}]` in display order. They only accept recorded verified assets or valid existing images on the edited product. See [ADMIN_CATALOG.md](ADMIN_CATALOG.md) for review limits and setup.
 
 ## Shared schemas and status codes
 

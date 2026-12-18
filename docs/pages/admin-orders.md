@@ -4,7 +4,7 @@
 Help staff find and triage order requests. Route: `/admin/orders`.
 
 ## User stories
-- Search by reference or customer contact/name, filter status/date, sort, and paginate.
+- Search by order reference or its prefix, filter status/date, sort, and paginate.
 - Open an order detail and understand its current state.
 
 ## Data and API
@@ -30,7 +30,7 @@ Table captions/scope and button sort state; mobile cards retain label/value asso
 
 ## Acceptance criteria
 - Staff can search/filter/sort/page and open details.
-- Query state is shareable without including customer PII in the URL; search by reference only or redacted contact matching needs Gate 1 confirmation.
+- Query state is shareable. Searches start with the `SV-` reference prefix, so the form does not put names, email addresses or phone numbers into the URL.
 - Status labels are textual and not color-only.
 
 ## Test plan
