@@ -9,13 +9,24 @@ import { errorHandler, notFoundHandler } from "./middleware/error-handler.js";
 import { logger } from "./lib/logger.js";
 import { healthRouter } from "./routes/health.routes.js";
 import { catalogRouter } from "./routes/catalog.routes.js";
+import { orderRouter } from "./routes/order.routes.js";
+import { adminAuthRouter } from "./routes/admin-auth.routes.js";
+import { requireAdmin } from "./auth/session.js";
 
 const app = express();
 
 app.disable("x-powered-by");
+app.use("/api/v1/admin", (_request, response, next) => {
+  response.set("Cache-Control", "private, no-store");
+  next();
+});
 app.use(
   pinoHttp({
     logger,
+    serializers: {
+      req: (request) => ({ id: request.id, method: request.method }),
+      res: (response) => ({ statusCode: response.statusCode }),
+    },
     genReqId: (_request, response) => {
       const requestId = randomUUID();
       response.setHeader("x-request-id", requestId);
@@ -55,6 +66,9 @@ app.use(
 
 app.use("/api/v1/health", healthRouter);
 app.use("/api/v1", catalogRouter);
+app.use("/api/v1", orderRouter);
+app.use("/api/v1/admin/auth", adminAuthRouter);
+app.use("/api/v1/admin", requireAdmin);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
