@@ -1,4 +1,5 @@
 import { model, Schema } from "mongoose";
+import { OrderStatusSchema } from "@sevenco/shared";
 
 const text = { type: String, required: true };
 const money = { type: Number, required: true, min: 0, validate: Number.isSafeInteger };
@@ -27,6 +28,22 @@ const item = new Schema(
   },
   { _id: false },
 );
+const actor = new Schema({ id: text, displayName: text }, { _id: false });
+const eventFields = {
+  id: text,
+  actor: { type: actor, required: true },
+  at: { type: Date, required: true },
+} as const;
+const staffNote = new Schema({ ...eventFields, note: text }, { _id: false });
+const statusEvent = new Schema(
+  {
+    ...eventFields,
+    from: { ...text, enum: OrderStatusSchema.options },
+    to: { ...text, enum: OrderStatusSchema.options },
+    note: String,
+  },
+  { _id: false },
+);
 
 const orderSchema = new Schema(
   {
@@ -36,7 +53,9 @@ const orderSchema = new Schema(
     customer: { type: customer, required: true, select: false },
     delivery: { type: delivery, required: true, select: false },
     customerNote: { type: String, select: false },
-    status: { ...text, default: "new" },
+    status: { ...text, enum: OrderStatusSchema.options, default: "new" },
+    staffNotes: { type: [staffNote], select: false, default: [] },
+    statusHistory: { type: [statusEvent], select: false, default: [] },
     currency: { ...text, enum: ["PKR"], immutable: true },
     items: { type: [item], required: true, immutable: true },
     subtotalPaisa: { ...money, immutable: true },
@@ -45,5 +64,6 @@ const orderSchema = new Schema(
   { timestamps: { createdAt: "submittedAt", updatedAt: "updatedAt" } } as const,
 );
 orderSchema.index({ status: 1, submittedAt: -1 });
+orderSchema.index({ submittedAt: -1, _id: -1 });
 
 export const OrderRequest = model("OrderRequest", orderSchema);

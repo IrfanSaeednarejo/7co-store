@@ -12,6 +12,7 @@ const taxonomySchema = new Schema(
       default: "draft",
     },
     sortOrder: { type: Number, default: 0 },
+    referenceRevision: { type: Number, default: 0, select: false },
   },
   { timestamps: true },
 );

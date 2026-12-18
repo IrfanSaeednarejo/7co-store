@@ -13,9 +13,13 @@ const envSchema = z
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().min(1).max(65535).default(4000),
     CLIENT_ORIGIN: z.string().url().default("http://localhost:3000"),
-    LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
+    LOG_LEVEL: z
+      .enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"])
+      .default("info"),
     MONGODB_URI: optionalMongoUri,
     ADMIN_SESSION_SECRET: z.string().min(32).optional(),
+    ADMIN_SESSION_HOURS: z.coerce.number().int().min(1).max(24).default(8),
+    ADMIN_IDLE_MINUTES: z.coerce.number().int().min(5).max(60).default(30),
     CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
     CLOUDINARY_API_KEY: z.string().min(1).optional(),
     CLOUDINARY_API_SECRET: z.string().min(1).optional(),
