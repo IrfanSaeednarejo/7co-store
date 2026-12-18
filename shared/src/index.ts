@@ -2,6 +2,8 @@ import { z } from "zod";
 export * from "./catalog.js";
 export * from "./orders.js";
 export * from "./admin-auth.js";
+export * from "./admin-orders.js";
+export * from "./admin-catalog.js";
 
 export const HealthDataSchema = z.object({
   status: z.literal("ok"),
