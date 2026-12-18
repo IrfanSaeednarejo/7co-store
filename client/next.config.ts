@@ -3,7 +3,12 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   async headers() {
-    return ["/checkout", "/order-confirmation/:reference"].map((source) => ({
+    return [
+      "/checkout",
+      "/order-confirmation/:reference",
+      "/admin/:path*",
+      "/api/admin/:path*",
+    ].map((source) => ({
       source,
       headers: [
         { key: "Referrer-Policy", value: "no-referrer" },

@@ -41,9 +41,9 @@ export function Dialog({
           <h2 id={titleId} className="text-xl font-semibold">
             {title}
           </h2>
-          <form method="dialog">
-            <Button variant="secondary">Close</Button>
-          </form>
+          <Button variant="secondary" onClick={() => dialog.current?.close()}>
+            Close
+          </Button>
         </div>
         {children}
       </dialog>

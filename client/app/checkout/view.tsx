@@ -287,6 +287,7 @@ export function Checkout() {
           <form
             ref={formRef}
             onSubmit={submit}
+            method="post"
             noValidate
             className="grid max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]"
           >
