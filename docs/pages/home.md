@@ -1,0 +1,37 @@
+# Home
+
+## Purpose and route
+Introduce Sevenco Store and direct shoppers to watch discovery. Route: `/`.
+
+## User stories
+- As a shopper, I can understand this is a watch store and get to the catalog quickly.
+- I can browse selected watches and categories without relying on unverified claims.
+
+## Data and API
+Read active categories and a small curated set of active products with price in PKR, image, name, and slug. Calls: `GET /api/v1/categories`, `GET /api/v1/products?sort=featured&pageSize=6`. Curated order/featured flag is a planning proposal to confirm.
+
+## Component tree
+`PublicLayout → SiteHeader → HomePage → Hero (headline, catalog CTA, watch image) → FeaturedProducts → CategoryLinks → EditorialFeature → SiteFooter`. Use approved Cloudinary image assets; do not invent watch specifications or brand claims.
+
+## States
+- Loading: stable hero shell and product-card placeholders.
+- Empty: hero with catalog CTA; omit empty product/category sections with a restrained message.
+- Error: keep navigation and hero usable; show retryable inline section error.
+- Success: render active categories and selected products.
+
+## Responsive behavior
+Large screens use a split editorial hero and multi-column product grid. On phones, stack the hero, keep its CTA in the first viewport, and use a two-column product grid where card content remains readable.
+
+## Interactions and motion
+Primary CTA opens `/catalog`; category and product cards navigate to their destinations. Use `standard` 220 ms for hover/focus feedback and `expressive` 420 ms for one restrained hero reveal. Reduced motion removes reveal/scroll choreography and leaves content immediately visible.
+
+## Accessibility and SEO
+One H1; landmarks; descriptive alt text; keyboard-visible focus; AA contrast; no autoplay audio/video. Set title `Sevenco Store | Watches`, a factual meta description, canonical `/`, and social metadata only from approved assets.
+
+## Acceptance criteria
+- Shopper can reach catalog, category, and product detail.
+- Only published catalog data is displayed; all prices say PKR.
+- Layout works at 360 px through desktop widths and reduced-motion mode.
+
+## Test plan
+Check hero CTA, category/product navigation, loading/error/empty data, keyboard focus order, mobile layout, metadata, and reduced motion.

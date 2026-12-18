@@ -4,12 +4,12 @@ MongoDB collections use Mongoose schemas with timestamps, strict field allowlist
 
 ## Product
 - `_id`, `name`, unique `slug`, unique `sku`, `shortDescription`, `description`.
-- `pricePaisa` (nonnegative safe integer), `currency` (`PKR`), `brandId`, `categoryIds[]`.
+- `pricePaisa` (nonnegative safe integer), `currency` (`PKR`), `brandId`, `categoryIds[]`, optional `featuredRank` for curated home ordering.
 - `specifications[]`: `{ name, value }`.
 - `images[]`: `{ publicId, secureUrl, alt, position, width, height }`; Cloudinary `publicId` is the removal/transform source of truth.
 - `inventory`: proposed `{ quantity, trackQuantity }`; behavior when quantity changes needs confirmation.
 - `status`: `draft | active | archived`; `createdAt`, `updatedAt`.
-- Indexes: unique `slug`, unique `sku`, text search over name/description, and query indexes for status/brand/category/price.
+- Indexes: unique `slug`, unique `sku`, text search over name/description, and query indexes for status/brand/category/price/featured rank.
 
 ## Category and Brand
 - Shared shape: `_id`, `name`, unique `slug`, optional `description`, `status`, `sortOrder`, timestamps.

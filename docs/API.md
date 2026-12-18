@@ -7,7 +7,7 @@ Base path: `/api/v1`. JSON success responses use `{ "data": ..., "meta"?: ... }`
 | Method and path | Request | Success | Errors |
 |---|---|---|---|
 | `GET /health` | none | `200 {data:{status:"ok"}}` | `503` if unavailable |
-| `GET /products` | `q`, `category`, `brand`, `minPricePaisa`, `maxPricePaisa`, `sort`, `page`, `pageSize` | `200 {data:Product[],meta:{page,pageSize,totalPages,totalItems}}` | `400` invalid query |
+| `GET /products` | `q`, `category`, `brand`, `minPricePaisa`, `maxPricePaisa`, `sort` (`featured`, `newest`, `price-asc`, `price-desc`), `page`, `pageSize` | `200 {data:Product[],meta:{page,pageSize,totalPages,totalItems}}` | `400` invalid query |
 | `GET /products/:slug` | slug | `200 {data:ProductDetail}` | `404` unknown or unpublished |
 | `GET /categories` | `page`, `pageSize` as needed | `200 {data:Category[]}` | `400` invalid query |
 | `GET /brands` | `page`, `pageSize` as needed | `200 {data:Brand[]}` | `400` invalid query |

@@ -1,18 +1,51 @@
-# Architecture draft
+# Architecture
 
-## Structure
-- `client/`: Next.js App Router storefront and admin UI.
-- `server/`: Express API, Mongoose models, and database access.
-- Proposed `shared/`: Zod schemas and inferred API types; confirm at Gate 1 in `DECISIONS.md`.
-- `docs/`: product, design, API, data, page, and testing specifications.
+## Monorepo layout
+- `client/`: Next.js App Router UI for public storefront and staff admin; TypeScript, Tailwind, strict mode.
+- `server/`: Express API; TypeScript, Mongoose, MongoDB; all business validation and authorization enforced here.
+- `shared/` (proposed): Zod request/response schemas and inferred types shared by client and server; recommendation recorded in `DECISIONS.md` D-004.
+- `docs/`: product/design decisions, architecture and page specifications.
+- Impeccable is project-local in `.agents/skills/impeccable/`; its Codex hook manifest is `.codex/hooks.json` and needs user approval through `/hooks`.
 
-## Request flow
-Browser UI calls the Express API over JSON. The server validates input, applies authorization and rate limits where appropriate, performs Mongoose operations, and returns a consistent response envelope. Checkout creates an order request without payment processing; staff handle it in the admin workflow.
+## Process and request flow
+1. Next.js renders the public storefront or protected admin screens.
+2. Client calls the Express API over JSON. Admin mutations include the session cookie and CSRF protection.
+3. Express applies request ID/logging, security headers, restrictive CORS, and rate limits; Zod validates params/query/body before handlers.
+4. Handlers apply domain rules and Mongoose reads/writes. MongoDB is the source of catalog and order-request state.
+5. The API returns a stable `{data,meta?}` or `{error}` envelope. Error middleware maps expected failures and hides internals.
 
-## Environment variables (planned)
-- Client: public API base URL only; no secrets.
-- Server: `PORT`, `MONGODB_URI`, allowed client origin, admin session secret/configuration, and `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. Exact validation rules are to be finalized before implementation.
-- Keep real values in local environment files; commit `.env.example` with placeholders only.
+Checkout posts product IDs and quantities. Server reloads the current PKR price and availability, then saves an immutable order snapshot. No payment authorization or customer account is involved. Staff review requests in the authenticated admin UI.
 
-## Error handling and security baseline
-Validate all request data at the server boundary. Use centralized error mapping, safe client-facing messages, structured server logs, security headers, restrictive CORS, and rate limits. Hash admin credentials; do not log secrets or sensitive customer data. Product images are stored in Cloudinary; issue signed upload parameters only to authenticated admins. Refine the threat model and auth/session design before implementation.
+Admin image flow: authenticated client asks server for short-lived Cloudinary signature; server validates requested format/folder and signs using a server-only API secret; browser uploads directly to Cloudinary; client saves verified asset identifiers/HTTPS URL with the product record. Limits and allowed formats are Gate 1 questions.
+
+## Workspace and build order (proposed)
+Use npm workspaces at the monorepo root for `client`, `server`, and `shared/`. Strict TypeScript in each package. Build shared contracts first, then server/client. Keep app-specific configs inside each package and common formatting/lint settings at root where practical. Confirm npm workspace layout at Gate 1 before Phase 2.
+
+## Environment variables
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `NEXT_PUBLIC_API_BASE_URL` | client | Public API origin; no secret values |
+| `PORT` | server | API listen port |
+| `MONGODB_URI` | server | MongoDB connection string |
+| `CLIENT_ORIGIN` | server | Allowed CORS origin |
+| `ADMIN_SESSION_SECRET` | server | Signing/deriving admin session and CSRF values; strong random local/production secret |
+| `CLOUDINARY_CLOUD_NAME` | server | Cloudinary account identifier |
+| `CLOUDINARY_API_KEY` | server | Cloudinary upload-signing credential |
+| `CLOUDINARY_API_SECRET` | server | Server-only signing secret |
+
+Use validated environment loading at process startup and fail fast with a safe variable-name error. Commit `.env.example` with blank/example placeholders only. Never put MongoDB/session/Cloudinary secrets in `NEXT_PUBLIC_*`, logs, source code, or API responses.
+
+## Error handling and logging
+- Validate untrusted input at the server boundary; reject unknown fields for mutations.
+- Use request IDs and structured logs. Redact passwords, cookie/session values, Cloudinary signatures/secrets, and customer contact/address fields.
+- Map validation to `400/422`, auth to `401/403`, not found to `404`, conflicts to `409`, throttles to `429`, and unexpected failures to generic `500`.
+- Return a stable error envelope with safe message and field errors; never return stack traces or database details.
+- Health reports liveness; readiness checks required dependencies without revealing connection details.
+
+## Security baseline
+- Helmet, TLS at the deployment edge, exact-origin CORS with credentials only for the client origin, secure/HttpOnly/SameSite cookies, CSRF defenses for mutations, and per-route rate limits.
+- Hash admin passwords with a modern password hash; seed an admin through an explicit secure setup path, never a committed default credential. Confirm bootstrap mechanism and session lifetime at Gate 1.
+- Server-side authorization on every admin endpoint; validate Mongo IDs, slugs, enums, upload formats, sizes, and Cloudinary folders.
+- Recompute order prices and totals on the server. Avoid PII in URLs and analytics, and return only the minimum confirmation data.
+- No online payments, customer account system, reviews, or wishlists in this scope.

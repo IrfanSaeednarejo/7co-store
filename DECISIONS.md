@@ -45,5 +45,21 @@
 - Proposal: Use server-managed admin sessions in secure, HttpOnly, SameSite cookies and direct signed Cloudinary uploads. Keep credentials and signing on the server.
 - Open points: Confirm the preferred admin session duration and Cloudinary upload limits/allowed formats.
 
+### D-010: Shared workspace setup
+- Status: Proposed; confirm at Gate 1.
+- Decision: Use npm workspaces for `client/`, `server/`, and a small root `shared/` package of Zod schemas/types.
+- Rationale: The user has Node/npm available; a single shared contract package reduces drift between form validation and API validation.
+- Open point: Confirm the user is comfortable adding a root `package.json` and `shared/` directory to the requested two-app layout.
+
+## Gate 1 questions
+- Confirm order-request statuses/transitions, inventory reservation/decrement behavior, and whether shipping/tax are included in displayed totals.
+- Confirm the checkout address fields and whether the country is always Pakistan; define phone/address requiredness.
+- Confirm admin bootstrap (first password provision), session duration, and whether one `admin` role is enough for launch.
+- Confirm Cloudinary limits (allowed formats, max file size/count, image transformations) and whether public IDs should be organized per product.
+- Confirm whether product/category/brand removal means archive only, and whether referenced categories/brands may be archived.
+- Confirm storefront search scope and whether the given assets/logo exist; none were found in the repo.
+- Confirm whether Home should use a curated `featuredRank` field and whether to pursue a 3D viewer or scroll showpiece after core flows.
+- Confirm PKR display convention (`PKR 1,250` vs `Rs 1,250`) and any approved product copy/brand voice.
+
 ## Deferred
 - Consider payments, customer accounts, reviews, or wishlists only after the current scope is approved and delivered.
