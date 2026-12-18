@@ -1,0 +1,39 @@
+# Data model
+
+MongoDB collections use Mongoose schemas with timestamps, strict field allowlists, and Zod validation at request boundaries. Money is represented in integer paisa (`pricePaisa`); every current record uses `currency: "PKR"`. The inventory behavior and proposed order statuses are called out for Gate 1 confirmation.
+
+## Product
+- `_id`, `name`, unique `slug`, unique `sku`, `shortDescription`, `description`.
+- `pricePaisa` (nonnegative safe integer), `currency` (`PKR`), `brandId`, `categoryIds[]`.
+- `specifications[]`: `{ name, value }`.
+- `images[]`: `{ publicId, secureUrl, alt, position, width, height }`; Cloudinary `publicId` is the removal/transform source of truth.
+- `inventory`: proposed `{ quantity, trackQuantity }`; behavior when quantity changes needs confirmation.
+- `status`: `draft | active | archived`; `createdAt`, `updatedAt`.
+- Indexes: unique `slug`, unique `sku`, text search over name/description, and query indexes for status/brand/category/price.
+
+## Category and Brand
+- Shared shape: `_id`, `name`, unique `slug`, optional `description`, `status`, `sortOrder`, timestamps.
+- Indexes: unique `slug`; sort/status index for active storefront filters.
+- Products reference a brand and one or more categories. Deletion behavior when products refer to a record needs confirmation; recommend archive or reject while referenced.
+
+## OrderRequest
+- `_id`, high-entropy unique `reference`, `status`, `currency: "PKR"`.
+- `customer`: `fullName`, `email`, `phone`.
+- `delivery`: `addressLine1`, optional `addressLine2`, `city`, optional `region`, optional `postalCode`; country and requiredness need confirmation.
+- `items[]`: product reference plus immutable `name`, `sku`, unit `pricePaisa`, `quantity`, and image URL snapshot.
+- `subtotalPaisa`, `totalPaisa`, `customerNote`, `staffNotes[]`, and status/audit events `{ from, to, actorId, at, note }`.
+- Timestamps: `submittedAt`, `updatedAt`.
+- Proposed statuses: `new → reviewed → confirmed → fulfilled`; allow cancellation before fulfillment. Confirm meanings and transitions at Gate 1.
+- Indexes: unique `reference`; `{status, submittedAt desc}`; `submittedAt desc`.
+- No payment details are stored. The server loads current product prices and availability when creating the request; client-supplied totals are ignored.
+
+## AdminUser and AdminSession
+- `AdminUser`: normalized unique `email`, `displayName`, `passwordHash`, `role: admin`, `active`, timestamps. Never store plaintext passwords.
+- `AdminSession` (proposed server-side sessions): hashed opaque token, `adminUserId`, `expiresAt`, `lastSeenAt`, timestamps; TTL index on `expiresAt`.
+- Use secure, HttpOnly, SameSite cookies, CSRF protection on state-changing requests, login throttling, and password hashing. Session policy needs Gate 1 confirmation.
+
+## Relationships and deletion
+Products reference one Brand and multiple Categories; OrderRequest items retain a snapshot and do not depend on current Product fields to display. Prefer soft archive for catalog entities. Confirm whether staff may delete drafts or only archive them.
+
+## Deferred collections
+No Customer, Payment, Review, or Wishlist collection is in scope.
