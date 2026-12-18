@@ -3,7 +3,7 @@
 ## Monorepo layout
 - `client/`: Next.js App Router UI for public storefront and staff admin; TypeScript, Tailwind, strict mode.
 - `server/`: Express API; TypeScript, Mongoose, MongoDB; all business validation and authorization enforced here.
-- `shared/` (proposed): Zod request/response schemas and inferred types shared by client and server; recommendation recorded in `DECISIONS.md` D-004.
+- `shared/`: Zod request/response schemas and inferred types shared by client and server; accepted at Gate 1 in `DECISIONS.md` D-004.
 - `docs/`: product/design decisions, architecture and page specifications.
 - Impeccable is project-local in `.agents/skills/impeccable/`; its Codex hook manifest is `.codex/hooks.json` and needs user approval through `/hooks`.
 
@@ -18,8 +18,8 @@ Checkout posts product IDs and quantities. Server reloads the current PKR price 
 
 Admin image flow: authenticated client asks server for short-lived Cloudinary signature; server validates requested format/folder and signs using a server-only API secret; browser uploads directly to Cloudinary; client saves verified asset identifiers/HTTPS URL with the product record. Limits and allowed formats are Gate 1 questions.
 
-## Workspace and build order (proposed)
-Use npm workspaces at the monorepo root for `client`, `server`, and `shared/`. Strict TypeScript in each package. Build shared contracts first, then server/client. Keep app-specific configs inside each package and common formatting/lint settings at root where practical. Confirm npm workspace layout at Gate 1 before Phase 2.
+## Workspace and build order
+Use npm workspaces at the monorepo root for `client`, `server`, and `shared/`. Strict TypeScript in each package. Build shared contracts first, then server and client. Keep app-specific configs inside each package and common formatting/lint settings at root.
 
 ## Environment variables
 

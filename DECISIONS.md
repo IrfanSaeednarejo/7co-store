@@ -30,10 +30,10 @@
 ## Proposed for Gate 1
 
 ### D-004: Shared API schemas and types
-- Status: Proposed; confirm during planning.
-- Decision: Prefer a small root `shared/` package for Zod request/response schemas and inferred TypeScript types, consumed by both apps.
+- Status: Accepted at Gate 1.
+- Decision: Use a small root `shared/` package for Zod request/response schemas and inferred TypeScript types, consumed by both apps.
 - Rationale: Keep client and server validation contracts aligned without duplicating definitions.
-- Open point: Confirm workspace/package tooling and build order before implementation.
+- Build order: compile shared contracts before server/client typechecks and builds.
 
 ### D-008: Order request status workflow
 - Status: Proposed; confirm during planning.
@@ -46,12 +46,12 @@
 - Open points: Confirm the preferred admin session duration and Cloudinary upload limits/allowed formats.
 
 ### D-010: Shared workspace setup
-- Status: Proposed; confirm at Gate 1.
+- Status: Accepted at Gate 1.
 - Decision: Use npm workspaces for `client/`, `server/`, and a small root `shared/` package of Zod schemas/types.
 - Rationale: The user has Node/npm available; a single shared contract package reduces drift between form validation and API validation.
-- Open point: Confirm the user is comfortable adding a root `package.json` and `shared/` directory to the requested two-app layout.
+- Consequence: The requested `client/` and `server/` apps share contracts from a root `shared/` workspace.
 
-## Gate 1 questions
+## Open questions before the affected vertical slices
 - Confirm order-request statuses/transitions, inventory reservation/decrement behavior, and whether shipping/tax are included in displayed totals.
 - Confirm the checkout address fields and whether the country is always Pakistan; define phone/address requiredness.
 - Confirm admin bootstrap (first password provision), session duration, and whether one `admin` role is enough for launch.

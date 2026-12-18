@@ -35,3 +35,6 @@ Drawer is an accessible modal dialog with inert background, focus trap, labelled
 
 ## Test plan
 Test empty/full carts, persistence, add/update/remove, stale availability/price, drawer focus/escape/restore, subtotal accuracy, and mobile overflow.
+
+## Current implementation
+The cart opens after a watch is added or from the header. It checks product details when opened and exposes a refresh action. It preserves unresolved items for review and displays a subtotal for verified, available quantities at current prices. The shopper can acknowledge a changed price independently of a quantity change. Checkout navigation will be added with the checkout slice.

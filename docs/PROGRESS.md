@@ -7,46 +7,71 @@
 - Checked the plugin catalog for a theme/token skill; no dedicated match was found, and no overlapping design skill was installed.
 - Phase 0: created operating/permission/decision/product/design docs and initial architecture, data, API, pages, testing, and progress docs.
 - Recorded confirmed user decisions: Sevenco Store, PKR, and Cloudinary.
-- Phase 1: wrote the page inventory and 15 per-page specifications, data model, REST API contract, architecture, test strategy, Gate 1 questions, and implementation task order.
+- Phase 1: wrote the page inventory and 15 per-page specifications, data model, REST API contract, architecture, test strategy, open questions, and implementation task order.
 - Confirmed user decisions: customer-facing brand is Sevenco Store, prices are in PKR, and product image storage is Cloudinary.
 - Ran the requested Impeccable doctor pass. It reports one mention finding (design coverage headings) and one route finding (`design-compact` proposal); no auto fixes were reported.
 
-## Gate 1 review
-- Phase 1 plan is ready for review; no application code has been written.
+## Phase 2 complete — Gate 2 review
+- Gate 1 approved by the user; Phase 2 foundation scaffolding is complete.
+- Added npm workspaces for `client`, `server`, and `shared`, with a root lockfile.
+- Added strict TypeScript configs, shared Zod health/error schemas, ESLint flat config, and Prettier config.
+- Added a minimal Next App Router shell and Tailwind tokens mapped from `DESIGN.md`.
+- Added the Express API skeleton with environment validation, structured logging, request IDs, Helmet, CORS, JSON size limit, rate limiting, a health/readiness route, and a consistent error handler.
+- Confirmed the user's Impeccable hook approval via `/hooks`.
+- Verification: `npm run lint`, `npm run typecheck`, and `npm run build` pass on Node.js v26.15.1 / npm 11.21.3.
+- Runtime HTTP smoke check passed: liveness returns 200, readiness returns the expected 503 without MongoDB configured, and an unknown API path returns the standard 404 error envelope.
+- No secrets are included; server environment examples use safe placeholders.
 
 ## Pending
-- Confirm the installed Impeccable project hook has been approved via `/hooks` before UI edits trigger its design checks.
+- User confirmed the Impeccable project hook approval via `/hooks`.
 - No saved Impeccable build-path preference. This session defaults to comp-first for landing/showcase surfaces and code-first for app screens; no setting was saved.
 
-## Gate 1 decisions requested
+## Open questions before the affected vertical slices
 - Order status transitions, stock behavior, shipping/tax, checkout address fields, and data retention.
 - Admin bootstrap/session policy and Cloudinary upload limits.
-- Confirm proposed npm workspaces/shared Zod package and archive behavior.
 - Confirm home curation, product search scope, brand assets/copy, PKR display convention, and appetite for a later 3D/scroll showpiece.
 
-## Ordered implementation tasks (after Gate 1 approval)
+## Ordered implementation tasks
 
-### T01 — Foundation
+### T01 — Foundation (complete)
 - Scope: npm workspace, strict TypeScript, lint/format, env validation, Tailwind tokens, Next base layout, Express skeleton/security/error handling/health route.
 - Files: root `package.json`; `client/**`; `server/**`; `shared/**`; `.env.example` files; tooling configs.
 - Done when: client/server build, lint, and strict typecheck pass; health route and error envelope work; no secrets are committed.
 
-### T02 — Design primitives
+### T02 — Design primitives (ready for review)
+- Gate 2 approved. Added reusable buttons, a labeled text field, PKR prices, availability, status panels, disclosures, native dialogs and drawers, a product card and a responsive container.
+- Review the examples at `/design-review`. The product uses sample data and a photography placeholder. Prices use locale formatting from integer paisa pending a final display convention.
+- Lint, strict typecheck and production build passed. Chrome checks at 390 px and 1440 px covered horizontal overflow, keyboard opening and dismissal, focus containment and return, disclosures and field descriptions. Reviewed both viewport captures.
+- The user approved this slice and authorized the catalog.
 - Scope: shared buttons, fields, prices, dialogs, cards, responsive shells, focus and reduced-motion patterns.
 - Files: `client/app/**`, `client/components/**`, Tailwind/design tokens, tests.
 - Done when: primitives meet `DESIGN.md`, keyboard and mobile checks pass, and no page-specific business behavior is embedded in primitives.
 
-### T03 — Catalog API and Catalog page
+### T03 — Catalog API and Catalog page (ready for review)
+- Added public product, category and brand reads backed by MongoDB and shared Zod contracts. The catalog exposes active products, PKR prices, availability and optional Cloudinary images.
+- Added the `/catalog` route with URL-backed search, filters, sorting and pagination. The page reuses the product card, fields, buttons, drawer and feedback panels.
+- Lint, strict typecheck and production build passed. An isolated MongoDB check with synthetic data covered combined filters, text search, sorting, invalid queries, pagination boundaries, active-only results and database unavailability. Chrome checks at 390 px and 1440 px covered browser back, filter navigation, empty and error states, and focus return on the mobile filter drawer. Reviewed both viewport captures.
+- Captures use synthetic records with image fallbacks. Actual Cloudinary photography, the product detail destination and the full storefront footer are future work.
+- Local review uses `MONGODB_URI` for a development database with active catalog records, the API dev server, and the client dev server. Build the shared workspace before starting both servers.
 - Scope: product/category/brand read API; catalog query schemas, search, filters, sorting, pagination, cards, empty/error states.
 - Files: `shared/**`, `server/src/**`, `client/app/catalog/**`, `client/components/catalog/**`, tests, catalog spec.
 - Done when: URL-backed filters round-trip; API pagination and validation pass; desktop/mobile screenshots and accessibility review meet the spec.
 
-### T04 — Product Detail
+### T04 — Product Detail (ready for review)
+- The user approved the catalog and authorized product detail. Added the active-only detail API and the watch page with ordered gallery images, keyboard controls, touch navigation, an enlargement dialog, price and availability, specifications, related watches and product metadata.
+- The add action validates quantity against the displayed inventory limit and saves a local price snapshot and quantity. Cart page, cart drawer and inventory reservation are separate later slices. The detail page keeps the action in normal document flow on mobile.
+- Verified lint, strict typecheck, production build, API behavior on isolated MongoDB, and Chrome behavior at 390 px and 1440 px with synthetic products and intercepted image responses.
+- Browser checks confirmed real HTTP 404 responses for missing detail pages, keyboard and touch gallery controls, focus return on close, and quantity validation across repeated add attempts.
 - Scope: product detail API/UI, image gallery, specifications, availability, add-to-cart entry point.
 - Files: `server/src/**`, `client/app/products/**`, product components, tests, product detail spec.
 - Done when: active products render accurately, unavailable/unknown states are safe, metadata and keyboard gallery work.
 
-### T05 — Cart
+### T05 — Cart (ready for review)
+- The user approved product detail and authorized the cart. Added a responsive page and shared drawer, opened from the header or after adding a watch.
+- The cart reads the existing device-local line format, supports quantity updates and removal, and rechecks active products through the existing product detail API. Price changes require acknowledgment. Unavailable, unverified and over-limit lines are excluded from the displayed subtotal.
+- PKR totals use integer paisa throughout and retain nonzero fractional amounts. The cart page is marked noindex.
+- Lint, strict typecheck and production build passed. Isolated MongoDB and Chrome checks at 390 px and 1440 px covered add, quantity changes, cross-tab updates, reload persistence, fractional PKR subtotals, price acknowledgment, stock changes, verification failures, removal, corrupt storage recovery, and drawer keyboard focus. Reviewed desktop and mobile captures using synthetic product data.
+- The checkout link and order submission belong to the next slice.
 - Scope: local cart state, drawer and `/cart`, quantity/remove, stale-price and availability review.
 - Files: `client/components/cart/**`, `client/app/cart/**`, cart state/utilities, tests, cart spec.
 - Done when: persistence and totals behave; stale data is surfaced; drawer focus management and mobile flow pass.

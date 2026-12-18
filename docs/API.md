@@ -1,20 +1,27 @@
 # REST API plan
 
-Base path: `/api/v1`. JSON success responses use `{ "data": ..., "meta"?: ... }`. Errors use `{ "error": { "code", "message", "fieldErrors"?: ..., "requestId" } }`. Every request body, query, and path parameter is validated on the server with the shared Zod contract proposed in `DECISIONS.md` D-004. Money is PKR in paisa (`pricePaisa`) in the API; the UI formats it as PKR.
+Base path: `/api/v1`. JSON success responses use `{ "data": ..., "meta"?: ... }`. Errors use `{ "error": { "code", "message", "fieldErrors"?: ..., "requestId" } }`. Every request body, query, and path parameter is validated on the server with the shared Zod contract in `DECISIONS.md` D-004. Money is PKR in paisa (`pricePaisa`) in the API; the UI formats it as PKR.
 
 ## Public
 
 | Method and path | Request | Success | Errors |
 |---|---|---|---|
-| `GET /health` | none | `200 {data:{status:"ok"}}` | `503` if unavailable |
-| `GET /products` | `q`, `category`, `brand`, `minPricePaisa`, `maxPricePaisa`, `sort` (`featured`, `newest`, `price-asc`, `price-desc`), `page`, `pageSize` | `200 {data:Product[],meta:{page,pageSize,totalPages,totalItems}}` | `400` invalid query |
-| `GET /products/:slug` | slug | `200 {data:ProductDetail}` | `404` unknown or unpublished |
-| `GET /categories` | `page`, `pageSize` as needed | `200 {data:Category[]}` | `400` invalid query |
-| `GET /brands` | `page`, `pageSize` as needed | `200 {data:Brand[]}` | `400` invalid query |
+| `GET /health` | none | `200 {data:{status:"ok",service:"sevenco-store-api"}}` (liveness) | — |
+| `GET /health/ready` | none | `200 {data:{status:"ready"}}` | `503 {error:{code:"NOT_READY",...}}` until MongoDB is configured and connected |
+| `GET /products` | `q`, `category`, `brand`, `minPricePaisa`, `maxPricePaisa`, `sort` (`featured`, `newest`, `price-asc`, `price-desc`), `page`, `pageSize` | `200 {data:CatalogCard[],meta:{page,pageSize,totalPages,totalItems}}` | `400` invalid query, `503` database unavailable |
+| `GET /products/:slug` | slug | `200 {data:ProductDetail,related:CatalogCard[]}` | `404` invalid slug, unknown, or unpublished, `503` database unavailable |
+| `GET /categories` | none | `200 {data:[{name,slug}]}` for active categories | `503` database unavailable |
+| `GET /brands` | none | `200 {data:[{name,slug}]}` for active brands | `503` database unavailable |
 | `POST /orders` | `CreateOrderRequest` | `201 {data:{reference,status,submittedAt}}` | `400/422` invalid fields; `409` item unavailable/changed; `429` rate-limited |
 | `GET /orders/confirmation/:reference` | high-entropy reference | `200 {data:{reference,status,items,totalPaisa,currency,submittedAt}}` | `404` unknown reference; no customer PII returned |
 
 The order endpoint accepts product IDs and quantities, never trusted prices or totals. The server reloads current prices and availability before saving an immutable order snapshot. Exact address fields and mismatch behavior are Gate 1 questions.
+
+The public catalog returns active products. Each card includes `name`, `slug`, `pricePaisa`, `currency`, `available` and the first usable Cloudinary image by position, or `null`. Category and brand filters take active slugs. Search uses MongoDB text matching on name and description. Page size defaults to 12 and is capped at 48. Pages beyond the result set resolve to the last page. Featured ordering puts explicitly ranked products first, followed by newest products.
+
+For catalog display, tracked inventory with zero or missing quantity is unavailable. Active products without quantity tracking are shown as available. This display rule does not reserve or decrement inventory.
+
+Product detail returns the product ID, slug, name, PKR price, descriptions, usable Cloudinary images in display order, specifications, active brand and categories, availability and a quantity limit. A null limit means stock is untracked, and zero means unavailable. Related cards are active products from shared active categories, capped at three. The page saves the selected product ID, slug, last-seen price and quantity on the device for the next cart slice.
 
 ## Admin authentication
 
@@ -55,7 +62,7 @@ The browser uploads directly to Cloudinary using a short-lived signature from th
 
 ## Shared schemas and status codes
 
-Proposed shared package: root `shared/` workspace with `zod` request/response schemas and inferred TypeScript types; see D-004. Core schemas: `Product`, `ProductInput`, `Category`, `Brand`, `CreateOrderRequest`, `OrderRequest`, `OrderStatus`, `AdminLogin`, `PaginatedQuery`, and `ApiError`.
+Shared package: root `shared/` workspace with `zod` request/response schemas and inferred TypeScript types; see D-004. Core schemas: `Product`, `ProductInput`, `Category`, `Brand`, `CreateOrderRequest`, `OrderRequest`, `OrderStatus`, `AdminLogin`, `PaginatedQuery`, and `ApiError`.
 
 Common statuses: `200` read/update; `201` create; `204` delete/logout; `400` malformed query/path; `401` unauthenticated; `403` unauthorized; `404` missing resource; `409` state/uniqueness conflict; `413` upload too large; `415` unsupported media; `422` field validation; `429` throttled; `500` unexpected error. Do not return stack traces or internal secrets.
 
