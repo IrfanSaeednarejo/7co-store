@@ -71,12 +71,17 @@
 - The cart reads the existing device-local line format, supports quantity updates and removal, and rechecks active products through the existing product detail API. Price changes require acknowledgment. Unavailable, unverified and over-limit lines are excluded from the displayed subtotal.
 - PKR totals use integer paisa throughout and retain nonzero fractional amounts. The cart page is marked noindex.
 - Lint, strict typecheck and production build passed. Isolated MongoDB and Chrome checks at 390 px and 1440 px covered add, quantity changes, cross-tab updates, reload persistence, fractional PKR subtotals, price acknowledgment, stock changes, verification failures, removal, corrupt storage recovery, and drawer keyboard focus. Reviewed desktop and mobile captures using synthetic product data.
-- The checkout link and order submission belong to the next slice.
+- The user approved the cart. Checkout navigation was added in T06.
 - Scope: local cart state, drawer and `/cart`, quantity/remove, stale-price and availability review.
 - Files: `client/components/cart/**`, `client/app/cart/**`, cart state/utilities, tests, cart spec.
 - Done when: persistence and totals behave; stale data is surfaced; drawer focus management and mobile flow pass.
 
-### T06 — Checkout and order API
+### T06 — Checkout and order API (ready for review)
+- Added anonymous checkout, validated order creation and a private-reference confirmation page. No online payment fields or endpoints are included.
+- The server checks active products, exact prices and available quantities, computes integer-paisa merchandise totals, and stores an immutable order snapshot for staff. The receipt omits name, email, phone, delivery address, notes and internal IDs.
+- Retries with the same key and payload return the original reference, including after a lost response. The browser retains the attempt key and cart identifiers for retry without storing contact or address fields.
+- Lint, strict typecheck and production build passed. Isolated MongoDB checks verified concurrent identical submissions, retry after product changes, price and inventory conflicts, immutable receipts, and omission of customer data. Chrome checks at 390 px and 1440 px verified cart entry, inline validation and focus, preserved form data after an error, recovery after a dropped response, and copyable confirmation. Captures use synthetic data.
+- Review defaults: full name, email, phone, street address, city and country are required. Other address fields and note are optional. Country is entered by the shopper. Staff confirm availability, shipping and taxes. Submitting a request does not reserve stock. Retention and the staff status workflow remain open.
 - Scope: validated no-payment order request, server price recalculation, immutable order snapshot, confirmation route.
 - Files: `shared/**`, `server/src/**`, `client/app/checkout/**`, `client/app/order-confirmation/**`, tests, checkout/confirmation specs.
 - Done when: one safe request is created, no payment fields exist, PII is protected, and duplicate/unavailable submissions are handled.

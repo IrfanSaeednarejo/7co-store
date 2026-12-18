@@ -12,10 +12,12 @@ Base path: `/api/v1`. JSON success responses use `{ "data": ..., "meta"?: ... }`
 | `GET /products/:slug` | slug | `200 {data:ProductDetail,related:CatalogCard[]}` | `404` invalid slug, unknown, or unpublished, `503` database unavailable |
 | `GET /categories` | none | `200 {data:[{name,slug}]}` for active categories | `503` database unavailable |
 | `GET /brands` | none | `200 {data:[{name,slug}]}` for active brands | `503` database unavailable |
-| `POST /orders` | `CreateOrderRequest` | `201 {data:{reference,status,submittedAt}}` | `400/422` invalid fields; `409` item unavailable/changed; `429` rate-limited |
+| `POST /orders` | `CreateOrderRequest` with UUID v4 idempotency key, contact and delivery fields, optional note, and product IDs, quantities and expected unit prices | `201 {data:{reference,status,submittedAt}}`, or `200` with the same reference on an identical retry | `400/422` invalid input; `409` price or availability changed or key reused with different details; `429` throttled; `503` service unavailable |
 | `GET /orders/confirmation/:reference` | high-entropy reference | `200 {data:{reference,status,items,totalPaisa,currency,submittedAt}}` | `404` unknown reference; no customer PII returned |
 
-The order endpoint accepts product IDs and quantities, never trusted prices or totals. The server reloads current prices and availability before saving an immutable order snapshot. Exact address fields and mismatch behavior are Gate 1 questions.
+The server reloads current prices and availability before saving an immutable order snapshot. Contact name, email, phone, street address, city and country are required. Apartment or landmark, region, postal code and an order note are optional.
+
+Expected unit prices detect customer-visible differences. The server uses prices from MongoDB to calculate the PKR merchandise subtotal. The unique idempotency key protects retries and concurrent submissions. An order starts as `new` and carries a 128-bit random receipt reference. Confirmation returns a public-safe item snapshot and omits customer, delivery and note fields. Responses use `Cache-Control: no-store`.
 
 The public catalog returns active products. Each card includes `name`, `slug`, `pricePaisa`, `currency`, `available` and the first usable Cloudinary image by position, or `null`. Category and brand filters take active slugs. Search uses MongoDB text matching on name and description. Page size defaults to 12 and is capped at 48. Pages beyond the result set resolve to the last page. Featured ordering puts explicitly ranked products first, followed by newest products.
 

@@ -17,6 +17,7 @@ MongoDB collections use Mongoose schemas with timestamps, strict field allowlist
 - Products reference a brand and one or more categories. Deletion behavior when products refer to a record needs confirmation; recommend archive or reject while referenced.
 
 ## OrderRequest
+- A unique UUID idempotency key and matching payload digest allow identical retries to retrieve the original reference. These fields are private.
 - `_id`, high-entropy unique `reference`, `status`, `currency: "PKR"`.
 - `customer`: `fullName`, `email`, `phone`.
 - `delivery`: `addressLine1`, optional `addressLine2`, `city`, optional `region`, optional `postalCode`; country and requiredness need confirmation.
@@ -26,6 +27,7 @@ MongoDB collections use Mongoose schemas with timestamps, strict field allowlist
 - Proposed statuses: `new → reviewed → confirmed → fulfilled`; allow cancellation before fulfillment. Confirm meanings and transitions at Gate 1.
 - Indexes: unique `reference`; `{status, submittedAt desc}`; `submittedAt desc`.
 - No payment details are stored. The server loads current product prices and availability when creating the request; client-supplied totals are ignored.
+- The requested items and merchandise subtotal are saved as submitted snapshots. Submission does not reserve or decrement stock. Staff confirm shipping, taxes and availability during manual follow-up.
 
 ## AdminUser and AdminSession
 - `AdminUser`: normalized unique `email`, `displayName`, `passwordHash`, `role: admin`, `active`, timestamps. Never store plaintext passwords.
