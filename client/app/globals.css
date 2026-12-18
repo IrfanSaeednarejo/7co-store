@@ -1,0 +1,60 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  background: #090a0c;
+  color: #f4f3ef;
+  caret-color: #d7a84b;
+  accent-color: #d7a84b;
+}
+
+html {
+  min-height: 100%;
+  scroll-behavior: smooth;
+  scrollbar-color: #525963 #12151a;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+}
+
+::selection {
+  color: #090a0c;
+  background: #f0c66d;
+}
+
+:focus-visible {
+  outline: 2px solid #f0c66d;
+  outline-offset: 3px;
+}
+
+html:has(.cart-drawer[open]) {
+  overflow: hidden;
+}
+
+.cart-drawer[open] {
+  animation: cart-enter 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes cart-enter {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
