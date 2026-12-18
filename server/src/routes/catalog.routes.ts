@@ -1,0 +1,188 @@
+import { Router } from "express";
+import mongoose from "mongoose";
+import { CatalogImageSchema, CatalogQuerySchema, slugSchema } from "@sevenco/shared";
+import { HttpError } from "../errors/http-error.js";
+import { Brand, Category, Product } from "../models/catalog.js";
+
+export const catalogRouter = Router();
+
+function requireDatabase() {
+  if (mongoose.connection.readyState !== 1) {
+    throw new HttpError(503, "CATALOG_UNAVAILABLE", "The catalog is temporarily unavailable.");
+  }
+}
+
+const sorts = {
+  newest: { createdAt: -1, _id: 1 },
+  "price-asc": { pricePaisa: 1, _id: 1 },
+  "price-desc": { pricePaisa: -1, _id: 1 },
+} as const;
+
+type PublicProductFields = {
+  name: string;
+  slug: string;
+  pricePaisa: number;
+  currency: "PKR";
+  images?: { position?: number }[];
+  inventory?: { trackQuantity?: boolean | null; quantity?: number | null } | null;
+};
+
+function publicImages(images: PublicProductFields["images"]) {
+  return [...(images ?? [])]
+    .sort((a, b) => (a.position ?? 0) - (b.position ?? 0))
+    .flatMap((entry) => {
+      const parsed = CatalogImageSchema.safeParse(entry);
+      return parsed.success ? [parsed.data] : [];
+    });
+}
+
+function quantityLimit(inventory: PublicProductFields["inventory"]) {
+  if (inventory?.trackQuantity !== true) return null;
+  const quantity = inventory.quantity ?? 0;
+  return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0;
+}
+
+function catalogCard({ name, slug, pricePaisa, currency, images, inventory }: PublicProductFields) {
+  return {
+    name,
+    slug,
+    pricePaisa,
+    currency,
+    image: publicImages(images)[0] ?? null,
+    available: quantityLimit(inventory) !== 0,
+  };
+}
+
+catalogRouter.get("/products", async (request, response) => {
+  const parsed = CatalogQuerySchema.safeParse(request.query);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string[]> = {};
+    for (const issue of parsed.error.issues) {
+      (fieldErrors[String(issue.path[0] ?? "_form")] ??= []).push(issue.message);
+    }
+    throw new HttpError(400, "INVALID_CATALOG_QUERY", "Check your catalog filters.", fieldErrors);
+  }
+  requireDatabase();
+  const { q, category, brand, minPricePaisa, maxPricePaisa, sort, page, pageSize } = parsed.data;
+  const [brandRecord, categoryRecord] = await Promise.all([
+    brand ? Brand.findOne({ slug: brand, status: "active" }).select("_id").lean() : null,
+    category ? Category.findOne({ slug: category, status: "active" }).select("_id").lean() : null,
+  ]);
+  if ((brand && !brandRecord) || (category && !categoryRecord)) {
+    response.json({ data: [], meta: { page: 1, pageSize, totalPages: 0, totalItems: 0 } });
+    return;
+  }
+
+  const match = {
+    status: "active" as const,
+    ...(q ? { $text: { $search: q } } : {}),
+    ...(brandRecord ? { brandId: brandRecord._id } : {}),
+    ...(categoryRecord ? { categoryIds: categoryRecord._id } : {}),
+    ...(minPricePaisa !== undefined || maxPricePaisa !== undefined
+      ? {
+          pricePaisa: {
+            ...(minPricePaisa !== undefined ? { $gte: minPricePaisa } : {}),
+            ...(maxPricePaisa !== undefined ? { $lte: maxPricePaisa } : {}),
+          },
+        }
+      : {}),
+  };
+
+  const totalItems = await Product.countDocuments(match).maxTimeMS(5000);
+  const totalPages = Math.ceil(totalItems / pageSize);
+  const currentPage = Math.min(page, Math.max(1, totalPages));
+  const offset = (currentPage - 1) * pageSize;
+  const products = totalItems
+    ? await Product.aggregate<PublicProductFields>([
+        { $match: match },
+        ...(sort === "featured"
+          ? ([
+              { $set: { catalogRank: { $ifNull: ["$featuredRank", Number.MAX_SAFE_INTEGER] } } },
+              { $sort: { catalogRank: 1, createdAt: -1, _id: 1 } },
+            ] as const)
+          : [{ $sort: sorts[sort] }]),
+        { $skip: offset },
+        { $limit: pageSize },
+        { $project: { name: 1, slug: 1, pricePaisa: 1, currency: 1, images: 1, inventory: 1 } },
+      ]).option({ maxTimeMS: 5000 })
+    : [];
+
+  response.json({
+    data: products.map(catalogCard),
+    meta: { page: currentPage, pageSize, totalPages, totalItems },
+  });
+});
+
+catalogRouter.get("/products/:slug", async (request, response) => {
+  const slug = slugSchema.safeParse(request.params.slug);
+  const missing = new HttpError(404, "PRODUCT_NOT_FOUND", "This watch is unavailable.");
+  if (!slug.success) throw missing;
+  requireDatabase();
+
+  const product = await Product.findOne({ slug: slug.data, status: "active" })
+    .lean()
+    .maxTimeMS(5000);
+  if (!product) throw missing;
+
+  const [brand, categories] = await Promise.all([
+    Brand.findOne({ _id: product.brandId, status: "active" })
+      .select("name slug -_id")
+      .lean()
+      .maxTimeMS(5000),
+    Category.find({ _id: { $in: product.categoryIds }, status: "active" })
+      .select("name slug")
+      .sort({ sortOrder: 1, name: 1, slug: 1 })
+      .lean()
+      .maxTimeMS(5000),
+  ]);
+  const related = categories.length
+    ? await Product.find({
+        status: "active",
+        _id: { $ne: product._id },
+        categoryIds: { $in: categories.map(({ _id }) => _id) },
+      })
+        .select("name slug pricePaisa currency images inventory")
+        .sort({ createdAt: -1, _id: 1 })
+        .limit(3)
+        .lean()
+        .maxTimeMS(5000)
+    : [];
+  const limit = quantityLimit(product.inventory);
+
+  response.json({
+    data: {
+      id: product._id.toHexString(),
+      name: product.name,
+      slug: product.slug,
+      pricePaisa: product.pricePaisa,
+      currency: product.currency,
+      shortDescription: product.shortDescription?.trim() || null,
+      description: product.description?.trim() || null,
+      images: publicImages(product.images),
+      specifications: (product.specifications ?? []).flatMap(({ name, value }) =>
+        name?.trim() && value?.trim() ? [{ name: name.trim(), value: value.trim() }] : [],
+      ),
+      brand,
+      categories: categories.map(({ name, slug }) => ({ name, slug })),
+      available: limit !== 0,
+      quantityLimit: limit,
+    },
+    related: related.map(catalogCard),
+  });
+});
+
+for (const [path, collection] of [
+  ["/categories", Category],
+  ["/brands", Brand],
+] as const) {
+  catalogRouter.get(path, async (_request, response) => {
+    requireDatabase();
+    const data = await collection
+      .find({ status: "active" })
+      .select("name slug -_id")
+      .sort({ sortOrder: 1, name: 1, slug: 1 })
+      .lean()
+      .maxTimeMS(5000);
+    response.json({ data });
+  });
+}

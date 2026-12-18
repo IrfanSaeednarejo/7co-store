@@ -1,0 +1,64 @@
+import { model, Schema } from "mongoose";
+
+const taxonomySchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    slug: { type: String, required: true, unique: true },
+    description: String,
+    status: {
+      type: String,
+      enum: ["draft", "active", "archived"],
+      required: true,
+      default: "draft",
+    },
+    sortOrder: { type: Number, default: 0 },
+  },
+  { timestamps: true },
+);
+taxonomySchema.index({ status: 1, sortOrder: 1, name: 1 });
+export const Category = model("Category", taxonomySchema.clone());
+export const Brand = model("Brand", taxonomySchema);
+
+const imageSchema = new Schema(
+  {
+    publicId: { type: String, required: true },
+    secureUrl: { type: String, required: true },
+    alt: { type: String, required: true },
+    position: { type: Number, default: 0 },
+    width: { type: Number, required: true },
+    height: { type: Number, required: true },
+  },
+  { _id: false },
+);
+
+const productSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    slug: { type: String, required: true, unique: true },
+    sku: { type: String, required: true, unique: true },
+    shortDescription: String,
+    description: String,
+    pricePaisa: { type: Number, required: true, min: 0, validate: Number.isSafeInteger },
+    currency: { type: String, enum: ["PKR"], default: "PKR", required: true },
+    brandId: { type: Schema.Types.ObjectId, ref: "Brand", required: true },
+    categoryIds: [{ type: Schema.Types.ObjectId, ref: "Category" }],
+    featuredRank: { type: Number, min: 0 },
+    specifications: [new Schema({ name: String, value: String }, { _id: false })],
+    images: [imageSchema],
+    inventory: { quantity: { type: Number, min: 0 }, trackQuantity: Boolean },
+    status: {
+      type: String,
+      enum: ["draft", "active", "archived"],
+      required: true,
+      default: "draft",
+    },
+  },
+  { timestamps: true },
+);
+
+productSchema.index({ name: "text", description: "text" });
+productSchema.index({ status: 1, pricePaisa: 1, _id: 1 });
+productSchema.index({ status: 1, createdAt: -1, _id: 1 });
+productSchema.index({ status: 1, brandId: 1 });
+productSchema.index({ status: 1, categoryIds: 1 });
+export const Product = model("Product", productSchema);
