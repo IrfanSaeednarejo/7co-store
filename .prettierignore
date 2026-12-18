@@ -1,0 +1,8 @@
+node_modules/
+client/.next/
+client/out/
+server/dist/
+shared/dist/
+package-lock.json
+**/playwright-report/
+**/test-results/
