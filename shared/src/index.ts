@@ -1,0 +1,19 @@
+import { z } from "zod";
+export * from "./catalog.js";
+
+export const HealthDataSchema = z.object({
+  status: z.literal("ok"),
+  service: z.literal("sevenco-store-api"),
+});
+
+export const ApiErrorSchema = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    fieldErrors: z.record(z.string(), z.array(z.string())).optional(),
+    requestId: z.string(),
+  }),
+});
+
+export type HealthData = z.infer<typeof HealthDataSchema>;
+export type ApiError = z.infer<typeof ApiErrorSchema>;
