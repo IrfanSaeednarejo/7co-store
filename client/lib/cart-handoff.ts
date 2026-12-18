@@ -72,11 +72,17 @@ export function removeCartLine(productId: string) {
 
 export function removeSubmittedCartLines(submitted: CartLine[]) {
   const byId = new Map(submitted.map((line) => [line.productId, line]));
-  writeCart(readCart().filter((current) => {
-    const sent = byId.get(current.productId);
-    return !sent || current.slug !== sent.slug || current.quantity !== sent.quantity ||
-      current.pricePaisa !== sent.pricePaisa;
-  }));
+  writeCart(
+    readCart().filter((current) => {
+      const sent = byId.get(current.productId);
+      return (
+        !sent ||
+        current.slug !== sent.slug ||
+        current.quantity !== sent.quantity ||
+        current.pricePaisa !== sent.pricePaisa
+      );
+    }),
+  );
 }
 
 export function saveCartSelection(line: CartLine, limit: number | null) {
