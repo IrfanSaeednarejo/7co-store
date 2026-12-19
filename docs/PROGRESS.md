@@ -112,19 +112,31 @@
 - Implemented review defaults for publishing, media limits and archive conflicts. Product publishing and taxonomy edits coordinate through MongoDB transactions. Catalog writes require a replica set. See [ADMIN_CATALOG.md](ADMIN_CATALOG.md).
 - Staff can upload signed JPEG, PNG and WebP images, verify them through Cloudinary, reorder them, edit alt text and detach them. No live Cloudinary writes were made during verification.
 - Lint, strict TypeScript and production build passed. An isolated MongoDB replica set and mocked Cloudinary API verified authentication, signed field restrictions, image limits and metadata, stale revisions, conflicting taxonomy changes, and public publication and archive. Chrome at 390 px and 1440 px covered the product form, unsaved-change prompt, image reorder, and category and brand editing. Review screenshots use synthetic products and placeholder images.
-- Homepage work awaits review of this slice.
+- The user approved admin catalog management and authorized the homepage.
 - Scope: catalog CRUD/archive, validation, Cloudinary signed uploads, category/brand management.
 - Files: catalog admin API/models, `client/app/admin/products/**`, categories/brands pages, upload components, tests.
 - Done when: product changes publish correctly; uploads are constrained and secrets stay server-side; reference/archive rules are enforced.
 
-### T10 — Home and polish
+### T10 — Home and polish (ready for review)
+- Added the storefront hero, up to six selected watches using existing featured ordering, active category links, editorial guidance and public footer.
+- The hero uses the first selected published product with an image. An original decorative dial fills that space when no catalog photo is available. Social metadata uses no unapproved photography.
+- Lint, strict TypeScript and production build passed. Chrome at 360 px and 1440 px with reduced motion verified the catalog CTA, product and category links, metadata, empty data and API retry with fixtures. Live Cloudinary imagery remains unverified.
 - Scope: home hero, curated products/categories, final public navigation, copy and responsive refinements.
 - Files: `client/app/page.tsx`, home components/content, tests and home spec.
 - Done when: approved brand assets/copy are used, all links work, responsive and reduced-motion reviews pass.
 
-### T11 — Optional showpieces
+### T11 — Optional watch viewer (ready for review)
+- Added an opt-in CSS 3D illustration with no external assets, new dependencies, or continuous animation. It uses a static view for reduced motion and unsupported CSS 3D.
+- Lint, strict TypeScript and production build passed. Chrome checks at 360 px and 1440 px covered opening and closing, keyboard rotation, reset, switching reduced motion while open, and horizontal fit.
 - Scope: consider a 3D product viewer or scroll-driven storytelling only if approved and performance/accessibility budget allows.
 - Files: isolated client components/assets, design notes, tests, affected page spec.
 - Done when: core tasks remain unaffected, reduced motion has a static fallback, and performance is measured. This task may be dropped.
 
 Each implementation slice follows its spec, tests, desktop/mobile screenshots, Impeccable critique/audit, progress update, conventional commit, and approval gate.
+
+## Local end-to-end review
+
+- Ran the built Next.js storefront, Express API and an isolated MongoDB replica set locally. Lint, strict typecheck and production build passed.
+- Chrome at 390 px and 1440 px verified browsing, product detail and viewer, cart, anonymous checkout, retry after a lost response, and a receipt without customer contact details. Staff published a product, processed the resulting orders, archived the product, and signed out across tabs.
+- Fixed duplicate sign-out navigation caused by concurrent session checks and logout broadcasts. The repeatable browser check verifies one redirect in the initiating tab and session revocation across tabs.
+- The run used synthetic records and mocked Cloudinary endpoints. Deployed configuration and live Cloudinary delivery were outside this local review.

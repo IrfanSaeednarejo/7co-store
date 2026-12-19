@@ -1,0 +1,89 @@
+.stage {
+  display: grid;
+  place-items: center;
+  min-height: 19rem;
+  height: clamp(19rem, 42vw, 25rem);
+  overflow: hidden;
+  perspective: 850px;
+  border: 1px solid #32302b;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 44%, #28251f, #12151a 70%);
+}
+.watch {
+  position: relative;
+  width: clamp(11rem, 30vw, 14rem);
+  aspect-ratio: 1;
+  transform-style: preserve-3d;
+}
+.strap {
+  position: absolute;
+  inset: -24% 29%;
+  border: 1px solid #534634;
+  border-radius: 16px 16px 24px 24px;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 13px, rgb(0 0 0 / 0.2) 14px 15px),
+    linear-gradient(90deg, #241c16, #433426 50%, #241c16);
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.45);
+}
+.case,
+.face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+}
+.case {
+  border: 3px solid #766445;
+  background: linear-gradient(150deg, #d4bd90, #5b4e37 55%, #9d865c);
+}
+.case::after {
+  content: "";
+  position: absolute;
+  left: 99%;
+  top: 44%;
+  width: 8%;
+  height: 12%;
+  border-radius: 4px;
+  background: repeating-linear-gradient(0deg, #8b7453 0 2px, #4d402f 2px 4px);
+}
+.face {
+  inset: 5%;
+  translate: 0 0 17px;
+  border: 2px solid #d2b787;
+  background: radial-gradient(circle at 37% 35%, #342d21, #141517 75%);
+}
+.ticks {
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(from -1deg, #d6ba85 0deg 1.8deg, transparent 1.8deg 30deg);
+  mask: radial-gradient(transparent 63%, #000 63.4%);
+}
+.hands {
+  position: absolute;
+  inset: 17%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #e3c38a 0 3%, transparent 3.5%);
+}
+.hands::before,
+.hands::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 49%;
+  width: 40%;
+  height: 2%;
+  border-radius: 4px;
+  background: #d6ba85;
+  transform: rotate(-38deg);
+  transform-origin: left center;
+}
+.hands::after {
+  width: 31%;
+  transform: rotate(-144deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .watch {
+    transform: none !important;
+  }
+}

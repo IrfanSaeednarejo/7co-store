@@ -25,6 +25,8 @@ Desktop: gallery and purchase summary side-by-side; mobile: swipeable gallery wi
 ## Interactions and motion
 Gallery thumbnails update the main image; zoom is an explicit control; quantity respects server-provided limits; add-to-cart opens the cart drawer and announces success. Use `fast` 120 ms control feedback, `standard` 220 ms drawer. Reduced motion uses instant image swaps and no parallax.
 
+An optional watch viewer opens below the gallery. It shows a clearly labeled generic illustration, with keyboard rotation and reset. With reduced motion or without CSS 3D support, it offers a static front view. Product photos remain the reference for the actual watch.
+
 ## Accessibility and SEO
 Gallery controls have names and selected state; meaningful images have alt text; quantity input has a label and bounds. Product JSON-LD only from verified fields. Set unique title/description, canonical slug, and social image from the product record.
 

@@ -8,6 +8,10 @@
 - **Visual/responsive:** capture and review desktop (1440 px) and mobile (390 px) screenshots for each completed slice; cover reduced-motion mode and long text/empty/error cases.
 - **Accessibility:** keyboard-only flows, focus order/return, labels and errors, landmarks/headings, status announcements, AA contrast, target sizes, and reduced motion.
 
+## Local end-to-end review
+
+Build the workspace, set `SEVENCO_MONGOD` to a local MongoDB server executable, and run `node scripts/local-e2e.mjs` from the root. Set `SEVENCO_CHROME` to an installed Chrome executable if Playwright Chromium is unavailable. The runner uses a temporary single-node MongoDB replica set, random staff credentials, synthetic orders, and mocked Cloudinary endpoints. It starts and stops its own services.
+
 ## Test data and boundaries
 - Use synthetic products, staff users, and order requests in an isolated test database. Never use real customer data or production Cloudinary credentials.
 - Cloudinary tests mock signing/upload responses; a manual sandbox upload is only used if configured credentials and user approval are available.

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { CartProvider } from "../components/cart/cart-state";
-import { StorefrontHeader } from "../components/storefront-header";
+import { StorefrontFooter, StorefrontHeader } from "../components/storefront-header";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -18,6 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <CartProvider>
           <StorefrontHeader />
           {children}
+          <StorefrontFooter />
         </CartProvider>
       </body>
     </html>

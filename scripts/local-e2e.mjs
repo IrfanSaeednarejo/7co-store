@@ -1,0 +1,374 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { mkdtemp } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
+import mongoose from "mongoose";
+
+const requireFromClient = createRequire(new URL("../client/package.json", import.meta.url));
+const { chromium } = requireFromClient("playwright");
+const mongoBinary = process.env.SEVENCO_MONGOD;
+if (!mongoBinary) throw new Error("Set SEVENCO_MONGOD to a local mongod executable.");
+
+async function freePort() {
+  const server = createServer();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+
+async function until(operation) {
+  let error;
+  for (let attempt = 0; attempt < 40; attempt++) {
+    try {
+      return await operation();
+    } catch (failure) {
+      error = failure;
+    }
+    await delay(250);
+  }
+  throw error;
+}
+
+const webPort = await freePort();
+const mongoPort = await freePort();
+const web = `http://127.0.0.1:${webPort}`;
+const db = `mongodb://127.0.0.1:${mongoPort}`;
+const dbPath = await mkdtemp(join(tmpdir(), "sevenco-full-review-"));
+const mongo = spawn(
+  mongoBinary,
+  [
+    "--bind_ip",
+    "127.0.0.1",
+    "--port",
+    String(mongoPort),
+    "--replSet",
+    "review",
+    "--dbpath",
+    dbPath,
+    "--logpath",
+    join(dbPath, "mongo.log"),
+  ],
+  { stdio: "ignore", windowsHide: true },
+);
+const email = "review-staff@example.test";
+const password = randomBytes(24).toString("base64url");
+const cloud = "sevenco-local-review";
+const fixtures = new Map();
+const fetchReal = globalThis.fetch;
+let api, next, browser;
+let stage = "Starting database";
+
+try {
+  const bootstrap = await until(async () => {
+    const client = new mongoose.mongo.MongoClient(`${db}/?directConnection=true`, {
+      serverSelectionTimeoutMS: 350,
+    });
+    try {
+      await client.connect();
+      return client;
+    } catch (error) {
+      await client.close();
+      throw error;
+    }
+  });
+  try {
+    await bootstrap.db("admin").command({
+      replSetInitiate: { _id: "review", members: [{ _id: 0, host: `127.0.0.1:${mongoPort}` }] },
+    });
+  } finally {
+    await bootstrap.close();
+  }
+  await mongoose.connect(`${db}/sevenco_e2e?replicaSet=review`, {
+    serverSelectionTimeoutMS: 18000,
+  });
+
+  Object.assign(process.env, {
+    NODE_ENV: "test",
+    MONGODB_URI: `${db}/sevenco_e2e?replicaSet=review`,
+    CLIENT_ORIGIN: web,
+    LOG_LEVEL: "silent",
+    ADMIN_SESSION_SECRET: randomBytes(48).toString("hex"),
+    CLOUDINARY_CLOUD_NAME: cloud,
+    CLOUDINARY_API_KEY: "synthetic-key",
+    CLOUDINARY_API_SECRET: "synthetic-secret",
+  });
+  globalThis.fetch = async (input, options) => {
+    if (
+      String(input).startsWith(`https://api.cloudinary.com/v1_1/${cloud}/resources/image/upload/`)
+    ) {
+      const id = decodeURIComponent(String(input).split("/").at(-1));
+      return fixtures.has(id)
+        ? Response.json(fixtures.get(id))
+        : Response.json({}, { status: 404 });
+    }
+    return fetchReal(input, options);
+  };
+  const { app } = await import("../server/dist/app.js");
+  const { AdminUser, AdminSession, AdminLoginAttempt } =
+    await import("../server/dist/models/admin.js");
+  const { Brand, Category, Product } = await import("../server/dist/models/catalog.js");
+  const { CatalogAsset } = await import("../server/dist/models/catalog-asset.js");
+  const { OrderRequest } = await import("../server/dist/models/order-request.js");
+  const { hashPassword } = await import("../server/dist/auth/password.js");
+  await Promise.all(
+    [
+      AdminUser,
+      AdminSession,
+      AdminLoginAttempt,
+      Brand,
+      Category,
+      Product,
+      CatalogAsset,
+      OrderRequest,
+    ].map((model) => model.init()),
+  );
+  await AdminUser.create({
+    email,
+    displayName: "Review Staff",
+    passwordHash: await hashPassword(password),
+  });
+
+  api = await new Promise((resolve) => {
+    const server = app.listen(0, "127.0.0.1", () => resolve(server));
+  });
+  const apiBase = `http://127.0.0.1:${api.address().port}/api/v1`;
+  next = spawn(
+    process.execPath,
+    ["../node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(webPort)],
+    {
+      cwd: "client",
+      env: {
+        ...process.env,
+        NODE_ENV: "production",
+        ADMIN_APP_ORIGIN: web,
+        NEXT_PUBLIC_API_BASE_URL: apiBase,
+      },
+      stdio: "ignore",
+      windowsHide: true,
+    },
+  );
+  await until(async () => {
+    assert((await fetch(web)).ok);
+  });
+  assert((await fetch(apiBase + "/health/ready")).ok);
+  browser = await chromium.launch({ executablePath: process.env.SEVENCO_CHROME || undefined });
+
+  const pixel = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jXioAAAAASUVORK5CYII=",
+    "base64",
+  );
+  async function context(width, reducedMotion = "no-preference") {
+    const instance = await browser.newContext({ viewport: { width, height: 940 }, reducedMotion });
+    await instance.route("**/_next/image?**", (route) =>
+      route.fulfill({ contentType: "image/png", body: pixel }),
+    );
+    return instance;
+  }
+  async function signIn(page) {
+    await page.getByLabel(/^Staff email/).fill(email);
+    await page.getByLabel(/^Password/).fill(password);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  }
+
+  stage = "Staff provisioning and product publication";
+  const staff = await context(1440);
+  const admin = await staff.newPage();
+  admin.setDefaultTimeout(10000);
+  await admin.goto(web + "/admin/products");
+  assert.equal(new URL(admin.url()).pathname, "/admin/login");
+  await signIn(admin);
+  await admin.waitForURL("**/admin/products");
+  for (const [kind, singular, name] of [
+    ["brands", "brand", "Review Brand"],
+    ["categories", "category", "Mechanical"],
+  ]) {
+    await admin.goto(web + "/admin/" + kind);
+    await admin.getByRole("button", { name: "New " + singular }).click();
+    const form = admin.getByRole("dialog");
+    await form.getByLabel(/^Name/).fill(name);
+    await form.getByRole("combobox", { name: "Publication status" }).selectOption("active");
+    await form.getByRole("button", { name: "Save " + singular }).click();
+    await admin.getByRole("heading", { name, exact: true }).waitFor();
+  }
+  await admin.route(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, async (route) => {
+    const cors = {
+      "Access-Control-Allow-Origin": web,
+      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Headers": "content-type",
+    };
+    if (route.request().method() === "OPTIONS")
+      return route.fulfill({ status: 204, headers: cors });
+    const input = await new Response(route.request().postDataBuffer(), {
+      headers: { "Content-Type": route.request().headers()["content-type"] },
+    }).formData();
+    const id = String(input.get("public_id"));
+    assert.match(String(input.get("signature")), /^[a-f0-9]{64}$/);
+    assert(!input.has("api_secret"));
+    fixtures.set(id, {
+      public_id: id,
+      resource_type: "image",
+      type: "upload",
+      format: "png",
+      width: 900,
+      height: 1100,
+      version: 1760000000,
+      bytes: pixel.length,
+    });
+    return route.fulfill({ status: 200, headers: cors, body: "{}" });
+  });
+  await admin.goto(web + "/admin/products/new");
+  await admin.getByLabel(/^Product name/).fill("Meridian Review Watch");
+  await admin.getByLabel(/^SKU/).fill("E2E-001");
+  await admin
+    .getByLabel("Short description", { exact: true })
+    .fill("Synthetic watch for local testing.");
+  await admin.getByLabel(/^Price in PKR/).fill("34500.25");
+  await admin.getByRole("combobox", { name: /^Brand/ }).selectOption({ label: "Review Brand" });
+  await admin.getByRole("checkbox", { name: "Mechanical", exact: true }).check();
+  await admin
+    .getByLabel("Upload an image", { exact: true })
+    .setInputFiles({ name: "fixture.png", mimeType: "image/png", buffer: pixel });
+  await admin.getByLabel("Alt text for image 1", { exact: true }).fill("Synthetic watch image");
+  await admin.getByRole("combobox", { name: "Publication status" }).selectOption("active");
+  await admin.getByRole("button", { name: "Save product", exact: true }).click();
+  await admin.waitForURL("**/edit");
+  const product = await Product.findOne({ sku: "E2E-001" }).lean();
+  assert.equal(product.status, "active");
+  assert.equal(product.pricePaisa, 3450025);
+  console.log("Staff taxonomy, signed upload fixture, image verification and publishing passed.");
+
+  for (const width of [1440, 390]) {
+    stage = `Shopper and order processing at ${width}px`;
+    const shopper = await context(width, width === 390 ? "reduce" : "no-preference");
+    const page = await shopper.newPage();
+    page.setDefaultTimeout(11000);
+    await page.goto(web);
+    await page.getByRole("link", { name: "Browse watches", exact: true }).click();
+    const search = page.getByLabel("Search watches", { exact: true });
+    await search.fill("Meridian");
+    await page.getByRole("button", { name: "Search", exact: true }).click();
+    await page.getByRole("link", { name: /Meridian Review Watch/ }).click();
+    await page.getByRole("heading", { name: "Meridian Review Watch", exact: true }).waitFor();
+    await page
+      .getByRole("button", { name: width === 390 ? "Show static preview" : "Explore 3D preview" })
+      .click();
+    if (width === 390) assert.equal(await page.getByRole("slider").count(), 0);
+    else {
+      const rotation = page.getByRole("slider");
+      await rotation.press("ArrowRight");
+      assert.equal(await rotation.inputValue(), "5");
+    }
+    await page.getByRole("button", { name: "Hide preview" }).click();
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await page
+      .getByRole("dialog", { name: "Your cart" })
+      .getByRole("link", { name: "View cart" })
+      .click();
+    await page.getByRole("link", { name: "Continue to checkout" }).click();
+    const button = page.getByRole("button", { name: "Submit order request" });
+    await button.click();
+    await page.getByText("Check the highlighted details.", { exact: true }).waitFor();
+    for (const [label, value] of [
+      ["Full name", "Sample Shopper"],
+      ["Email address", "review-shopper@example.test"],
+      ["Phone number", "+92 300 555 0102"],
+      ["Street address", "123 Example Lane"],
+      ["City", "Karachi"],
+      ["Country", "Pakistan"],
+    ]) {
+      await page.getByLabel(new RegExp("^" + label)).fill(value);
+    }
+    assert.equal(await page.locator("[autocomplete^=cc-]").count(), 0);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    let submissions = 0;
+    await page.route("**/api/orders", async (route) => {
+      submissions++;
+      if (submissions === 1) {
+        const response = await route.fetch();
+        assert.equal(response.status(), 201);
+        await route.abort("failed");
+      } else await route.continue();
+    });
+    const before = await OrderRequest.countDocuments();
+    await button.click();
+    await page.getByText(/Try again with the same details/).waitFor();
+    await button.click();
+    await page.waitForURL("**/order-confirmation/SV-*");
+    await page.getByRole("heading", { name: "Order request received" }).waitFor();
+    const reference = page.url().split("/").at(-1);
+    assert.equal(await OrderRequest.countDocuments(), before + 1);
+    const receipt = (await (await fetch(apiBase + "/orders/confirmation/" + reference)).json())
+      .data;
+    assert.equal(receipt.totalPaisa, 3450025);
+    assert(!Object.hasOwn(receipt, "customer"));
+    assert.equal(await page.getByText("review-shopper@example.test").count(), 0);
+    assert.equal(
+      await page.evaluate(() => JSON.parse(localStorage.getItem("sevenco.cart.v1")).length),
+      0,
+    );
+
+    await admin.goto(web + "/admin/orders?q=" + reference);
+    await admin.getByRole("link", { name: reference, exact: true }).click();
+    await admin.getByText("review-shopper@example.test", { exact: true }).waitFor();
+    await admin.getByLabel("Staff note", { exact: true }).fill("Synthetic order reviewed.");
+    await admin.getByRole("button", { name: "Save note" }).click();
+    await admin.getByText("Synthetic order reviewed.", { exact: true }).waitFor();
+    await admin.getByRole("button", { name: "Change status" }).click();
+    const status = admin.getByRole("dialog", { name: "Confirm status change" });
+    await status.getByRole("combobox", { name: "Next status" }).selectOption("reviewed");
+    await status.getByRole("button", { name: "Confirm change" }).click();
+    await admin.getByText("New \u2192 Reviewed", { exact: true }).waitFor();
+    assert.equal((await OrderRequest.findOne({ reference }).lean()).status, "reviewed");
+    assert.equal(
+      (await page.request.get(web + "/admin/orders")).url().includes("/admin/login"),
+      true,
+    );
+    await shopper.close();
+    console.log(
+      width + "px storefront, anonymous checkout, lost-response retry and staff processing passed.",
+    );
+  }
+
+  stage = "Archive and sign-out";
+  await admin.goto(web + "/admin/products?q=E2E-001");
+  await admin.getByRole("button", { name: "Archive", exact: true }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Confirm archive" }).click();
+  await admin
+    .getByRole("list", { name: "Products" })
+    .getByText("Archived", { exact: true })
+    .filter({ visible: true })
+    .waitFor();
+  assert.equal((await fetch(apiBase + "/products/meridian-review-watch")).status, 404);
+  const secondTab = await staff.newPage();
+  await secondTab.goto(web + "/admin");
+  await secondTab.getByRole("heading", { name: "Staff workspace" }).waitFor();
+  await admin.bringToFront();
+  let loginNavigations = 0;
+  admin.on("request", (request) => {
+    if (request.isNavigationRequest() && new URL(request.url()).pathname === "/admin/login") {
+      loginNavigations++;
+    }
+  });
+  await admin.getByRole("button", { name: "Sign out" }).click();
+  await admin.waitForURL("**/admin/login?next=*");
+  await secondTab.waitForURL("**/admin/login?next=*");
+  assert.equal(loginNavigations, 1);
+  assert.equal((await staff.request.get(web + "/api/admin/auth/session")).status(), 401);
+  console.log("Product archive and staff session revocation passed.");
+} catch (error) {
+  console.error("Failed during " + stage);
+  throw error;
+} finally {
+  globalThis.fetch = fetchReal;
+  await browser?.close();
+  next?.kill();
+  api?.close();
+  await mongoose.disconnect();
+  mongo.kill();
+}

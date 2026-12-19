@@ -8,6 +8,7 @@ import {
 import { Container } from "../../components/ui/primitives";
 import { CatalogView } from "./catalog-view";
 import { catalogParams } from "./query";
+import { fetchCatalog } from "../../lib/catalog-data";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -21,16 +22,6 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
     alternates: { canonical: "/catalog" },
     robots: { index: Object.keys(params).length === 0, follow: true },
   };
-}
-
-async function fetchCatalog(path: string): Promise<unknown> {
-  const origin = process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://127.0.0.1:4000/api/v1";
-  const response = await fetch(`${origin.replace(/\/$/, "")}/${path}`, {
-    cache: "no-store",
-    signal: AbortSignal.timeout(6500),
-  });
-  if (!response.ok) throw new Error(`Catalog API returned ${response.status}`);
-  return response.json();
 }
 
 export default async function CatalogPage({ searchParams }: Props) {

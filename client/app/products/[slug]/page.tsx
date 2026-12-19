@@ -12,6 +12,7 @@ import {
 } from "../../../components/ui/primitives";
 import { ProductCard } from "../../../components/ui/product-card";
 import { Gallery } from "./gallery";
+import { WatchViewer } from "./watch-viewer";
 import { Purchase } from "./purchase";
 import { RetryProduct } from "./retry";
 
@@ -122,6 +123,7 @@ export default async function ProductPage({ params }: Props) {
           </div>
           <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
             <Gallery images={data.images} />
+            <WatchViewer />
           </div>
           <div className="min-w-0 space-y-8 lg:col-start-2 lg:row-start-2">
             <Purchase

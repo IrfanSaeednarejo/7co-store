@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AdminSessionResponseSchema, type AdminSessionView } from "@sevenco/shared";
@@ -20,16 +20,18 @@ export function AdminWorkspace({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const locked = useRef(false);
+  const leaving = useRef(false);
 
-  const signIn = () => window.location.replace(adminLoginPath(window.location.pathname));
+  const signIn = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    window.location.replace(adminLoginPath(window.location.pathname));
+  }, []);
 
   useEffect(() => {
-    const timeout = window.setTimeout(
-      () => window.location.replace(adminLoginPath(window.location.pathname)),
-      session.expiresInMs,
-    );
+    const timeout = window.setTimeout(signIn, session.expiresInMs);
     return () => window.clearTimeout(timeout);
-  }, [session]);
+  }, [session, signIn]);
 
   useEffect(() => {
     let active = true;
@@ -42,9 +44,9 @@ export function AdminWorkspace({
           cache: "no-store",
           signal: AbortSignal.any([check.signal, AbortSignal.timeout(8000)]),
         });
-        if (!active) return;
+        if (!active || locked.current) return;
         if (result.status === 401) {
-          window.location.replace(adminLoginPath(window.location.pathname));
+          signIn();
           return;
         }
         if (!result.ok) throw new Error("Staff session unavailable.");
@@ -69,8 +71,7 @@ export function AdminWorkspace({
       typeof BroadcastChannel === "function" ? new BroadcastChannel("sevenco-admin-session") : null;
     if (channel)
       channel.onmessage = (event: MessageEvent) => {
-        if (event.data === "signed-out")
-          window.location.replace(adminLoginPath(window.location.pathname));
+        if (event.data === "signed-out") signIn();
       };
     window.addEventListener("focus", checkSession);
     window.addEventListener("pageshow", onRestore);
@@ -83,7 +84,7 @@ export function AdminWorkspace({
       window.removeEventListener("pageshow", onRestore);
       document.removeEventListener("visibilitychange", checkSession);
     };
-  }, []);
+  }, [signIn]);
 
   async function signOut() {
     if (locked.current) return;
