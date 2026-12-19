@@ -1,0 +1,131 @@
+# Sevenco Store — project handoff for a new Codex chat
+
+## Start here
+
+The project is an end-to-end anonymous watch ecommerce storefront with a protected staff workspace. All implementation slices and local end-to-end verification have been approved by the user. **The current task is to finish deployment, configure the real services, and verify the live storefront, checkout and staff workflows.** Do not restart planning or rebuild existing features. The user expressly approved deployment and switched the Express host from Render to Railway.
+
+- Local workspace: `C:\Users\7cost\Downloads\7co` (Windows, PowerShell).
+- GitHub repository: https://github.com/IrfanSaeednarejo/7co-store
+- Branch: `main`.
+- Latest known pushed revision: `080aef5` (chore: switch API deployment to Railway). Preceded by `b717479` (complete storefront and prepare hosting deployment).
+- At handoff creation, the working tree was clean before this document was added. Verify current Git status and remote HEAD, since the user may have changed files or deployed since then.
+- Brand: **Sevenco Store**. Currency: **PKR**, represented as integer paisa.
+- Target hosts: **Vercel** (Next.js), **Railway** (Express API), **MongoDB Atlas** (database), **Cloudinary** (image storage).
+- User said they were signed in to Vercel, Railway, MongoDB Atlas and Cloudinary. Last dashboard observation showed Railway's Sevenco Store workspace on a trial, and a project tab named `generous-trust` (its repository/service configuration was not confirmed). Vercel was still showing mandatory phone/SMS verification. Confirm current state rather than assuming these observations are still true.
+- The local `server/.env` exists and contains environment-variable keys for MongoDB, admin sessions and Cloudinary. Values have not been verified. It is ignored by Git. Never print or commit secrets. There was no `client/.env.local` when checked.
+- **No live deployment or live end-to-end result has yet been confirmed.** The app was built and tested locally. The latest Railway Dockerfile has not been built or verified in Railway.
+
+## Read the project files first
+
+| File | What to find there |
+|---|---|
+| `AGENTS.md`, `PERMISSIONS.md` | Operating instructions, permissions, review gates, security and accessibility quality bar |
+| `PRODUCT.md`, `DESIGN.md`, `DECISIONS.md` | Product brief, dark editorial design direction, approved and provisional decisions |
+| `docs/PROGRESS.md` | Full slice history and local verification results. Some older entries say "ready for review" or pending the next slice; user subsequently approved all implementation and local verification. |
+| `docs/ARCHITECTURE.md`, `docs/DATA_MODEL.md`, `docs/API.md` | Architecture, model fields, API contract |
+| `docs/PAGES.md`, `docs/pages/*.md` | 15 original page specs and acceptance criteria |
+| `docs/reference-audit/` | Six documents covering Furlan Marri reference architecture, proposed design system, page breakdown, interactions, technical architecture and roadmap |
+| `docs/TESTING.md` | Verification methodology and local E2E runner |
+| `docs/DEPLOYMENT.md` | Current Vercel/Railway/Atlas/Cloudinary deployment instructions |
+| `docs/ADMIN_SETUP.md` | Staff provisioning, environment and session configuration |
+| `docs/ADMIN_CATALOG.md` | Media upload policy, publishing and archive rules, replica-set requirement |
+
+The design reference was https://www.furlanmarri.com/ (editorial, product-focused luxury watch experience). The audit used public content and page hierarchy. Exact reference fonts and live interactive behavior were not fully verified. Use an original Sevenco identity and images; do not copy proprietary branding, photography, or text. The locally installed Impeccable skill is at `.agents/skills/impeccable/SKILL.md`; its Codex hook is project-scoped and previously approved. Apply it if modifying design. The user earlier requested `/impeccable doctor`; findings were recorded in progress notes. The reference audit is planning evidence, not a request to implement additional unapproved features.
+
+## Product rules and architecture
+
+- npm workspace monorepo: `client/` is Next.js App Router, React, Tailwind and TypeScript; `server/` is Express, Node.js, Mongoose and TypeScript; `shared/` is the common Zod schemas and inferred types.
+- Anonymous shoppers browse watches, maintain a browser-local cart and submit an order request for staff to handle. No online payments, customer accounts, reviews, or wishlists. Staff confirm availability, delivery charges and taxes; the saved subtotal is merchandise only. Checkout does not reserve or decrement stock.
+- Dark, understated brass accent, serif display headings, reusable controls, original product photos when available, accessible labels, keyboard support, reduced motion and responsive layouts.
+- Currency is shown as PKR and stored/calculated in integer paisa; subtotal calculation uses server-side current product data.
+- Order requests have immutable item/price snapshots, a high-entropy receipt reference, and unique idempotency keys protecting concurrent/retried submissions. Public receipts omit customer/delivery details and private notes.
+- Staff status workflow is New → Reviewed → Confirmed → Fulfilled; Cancelled is allowed before fulfillment. Final statuses are terminal. Every update checks the expected current status, records actor/time and supports safe mutation retry. No automated payment, inventory change or messaging is caused by status updates.
+- Staff authentication uses scrypt hashes, opaque HttpOnly SameSite=Strict cookies, Secure in HTTPS, server-side session hashing and revocation, CSRF tokens and exact-origin checks for writes. Defaults are 30 minutes idle, eight hours absolute. All protected API routes check the session. Provision staff via the interactive command; no default credentials exist.
+- Catalog management supports create/edit/publish/archive of products, categories and brands. Publishing requires active brand and category, short description and verified images with alt text. Linked taxonomy cannot be archived while unarchived products reference it. Revision guards reject stale writes. Transactions protect product/taxonomy references, so MongoDB must be a replica set.
+- Cloudinary images use server-generated SHA-256 signed requests and staff-bound verification. Allow JPEG, PNG and WebP; up to eight attachments per product, 8 MiB and 6,000 px per side. The server verifies the actual asset and records canonical URLs. Unattached/detached assets remain available for manual cleanup. Do not expose the API secret to the browser.
+- The optional watch viewer is a generic CSS 3D illustration, clearly labeled, not an accurate per-SKU 3D model. It is opt-in, keyboard/touch controllable, has a static reduced-motion fallback, and adds no third-party model/rendering dependencies.
+
+## Implemented routes and where to work
+
+| Feature | Location |
+|---|---|
+| Homepage and CSS hero | `client/app/page.tsx`, `client/app/home.module.css` |
+| Catalog browsing | `client/app/catalog/`, `client/lib/catalog-data.ts`, `server/src/routes/catalog.routes.ts` |
+| Product detail, gallery and 3D | `client/app/products/[slug]/`, `client/lib/product-data.ts` |
+| Cart, quantity and price verification | `client/components/cart/`, `client/lib/cart-handoff.ts`, `client/app/cart/`, `client/app/api/cart/` |
+| Checkout and confirmation | `client/app/checkout/`, `client/app/order-confirmation/[reference]/`, `client/app/api/orders/`, `server/src/routes/order.routes.ts`, `server/src/models/order-request.ts` |
+| Admin authentication | `client/app/admin/login/`, `client/lib/admin-session.ts`, `client/app/api/admin/auth/`, `server/src/auth/`, `server/src/routes/admin-auth.routes.ts`, `server/src/models/admin.ts` |
+| Admin orders | `client/app/admin/orders/`, `client/components/admin/workspace.tsx`, `server/src/routes/admin-orders.routes.ts` |
+| Admin catalog/media | `client/app/admin/products/`, `client/app/admin/categories/`, `client/app/admin/brands/`, `client/components/admin/catalog/`, `client/app/api/admin/catalog/`, `server/src/routes/admin-catalog.routes.ts`, `server/src/routes/admin-uploads.routes.ts`, `server/src/models/catalog.ts`, `server/src/models/catalog-asset.ts` |
+| UI shared components | `client/components/ui/`, `client/components/storefront-header.tsx`, `client/app/globals.css`, `client/tailwind.config.ts` |
+| Shared schemas | `shared/src/` (catalog, order, admin auth/orders/catalog schemas) |
+| Server entry and middleware | `server/src/app.ts`, `server/src/server.ts`, `server/src/config/env.ts`, `server/src/middleware/` |
+
+Public: `/`, `/catalog`, `/products/[slug]`, `/cart`, `/checkout`, `/order-confirmation/[reference]`. Staff: `/admin/login`, `/admin`, `/admin/orders`, `/admin/orders/[id]`, `/admin/products`, `/admin/products/new`, `/admin/products/[id]/edit`, `/admin/categories`, `/admin/brands`. There is a noindex standalone component-review route at `/design-review`.
+
+API is mounted at `/api/v1`. Health: `/health` and `/health/ready` (the latter returns 503 if MongoDB is unavailable). Browser writes to Next.js relay endpoints and the relay forwards authenticated requests to Express. This makes the session cookie first-party to Vercel even though Express runs on Railway.
+
+## Local development and verification
+
+Node was installed at `C:\Program Files\nodejs\node.exe`. If PowerShell PATH is stale or npm.ps1 is blocked by execution policy, use:
+
+```powershell
+$env:Path = 'C:\Program Files\nodejs;' + $env:Path
+npm.cmd ci
+npm.cmd run build --workspace=@sevenco/shared
+npm.cmd run dev:server
+# In another terminal:
+npm.cmd run dev:client
+```
+
+Root scripts: `npm run lint`, `npm run typecheck`, `npm run build`. The full local E2E script is `scripts/local-e2e.mjs` and starts/stops its own Next.js, Express and isolated MongoDB replica-set instances. The test uses randomized synthetic staff credentials and mocked Cloudinary endpoints. For example, after building:
+
+```powershell
+$env:SEVENCO_MONGOD = 'C:\path\to\mongod.exe'
+$env:SEVENCO_CHROME = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
+node scripts/local-e2e.mjs
+```
+
+A MongoDB Community 8.0.40 executable was previously downloaded to the real Windows TEMP directory in `sevenco-catalog-mongo-8040\mongodb-win32-x86_64-windows-8.0.40\bin\mongod.exe`; the sandbox TEMP may be different. Check availability or use a locally installed mongod. Temporary MongoDB instances from prior verification were stopped.
+
+The last complete end-to-end run passed desktop (1440px) and mobile (390px), including staff create brand/category, mock signed upload and publish, browse/search/detail/3D, cart, anonymous checkout, required field validation, deliberately lost submission response and safe retry, receipt privacy, staff notes/status changes, archive and two-tab signout. A duplicate signout-navigation race was fixed in `client/components/admin/workspace.tsx`; rerun passed. Lint, strict typecheck and production builds passed. There are also earlier per-slice screenshots in the old Codex visualization workspace, but the repeatable runner and source are primary evidence.
+
+## Deployment — continue from here
+
+1. Check git status/remote and the signed-in dashboards. The user authorized deployment to their own accounts. Previous browser access was intermittent: extension-based browser access reported unavailable; the supported native Brave app surface showed the dashboards, but user interaction sometimes interrupted it. Do not bypass browser permission restrictions; use supported dashboard interaction or authorized CLI login. Prefer real services via their dashboards/CLI over unrelated site-builder plugins.
+2. Finish Vercel phone verification if it is still pending. It is a user-required SMS step. Once done, import the GitHub repo into Vercel, set Root Directory to `client`, enable source files outside it, use Next.js and Node 24. The `client/vercel.json` build invokes shared build first, then client. Reserve/confirm the Vercel HTTPS domain. Vercel's account/plan and any billing changes must be chosen by the user.
+3. Inspect the Railway project tab `generous-trust` or the workspace Projects list. It may already contain a service; avoid duplicates. Railway initially needed GitHub connection. Ensure the GitHub App is authorized for this repository. Import `IrfanSaeednarejo/7co-store`, branch main, root `/`, with the root `Dockerfile`. The Dockerfile builds shared and server in a Node 24 image, prunes dev dependencies and runs as non-root. The `.dockerignore` excludes environment files. Set healthcheck path `/api/v1/health/ready`, generate a public HTTPS domain, verify the service actually deploys. Railway showed trial credit (30 days or $5) at last observation; don't upgrade or incur unexpected cost without permission. Render was explicitly replaced and its `render.yaml` removed.
+4. Confirm Atlas cluster and intended database. Use a transaction-capable cluster, an app database user scoped to the Sevenco database, and appropriate network access allowing the Railway service. Prefer narrow outbound IP access where available; ask before choosing a broader network-access policy if the hosting plan cannot provide static egress. Use the connection string in Railway secret variables. Verify readiness after configuration.
+5. Set the following variables in **Railway** (do not put secrets into Vercel or Git). Existing ignored `server/.env` may contain user-provided values; check for required names and appropriate environment without printing secret values.
+
+| Railway variable | Value |
+|---|---|
+| `NODE_ENV` | `production` (Dockerfile sets this) |
+| `CLIENT_ORIGIN` | Exact HTTPS Vercel storefront origin, no trailing slash |
+| `MONGODB_URI` | Atlas database connection string |
+| `ADMIN_SESSION_SECRET` | Unique strong random secret, at least 32 chars |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary account cloud name |
+| `CLOUDINARY_API_KEY` | Cloudinary provider API key |
+| `CLOUDINARY_API_SECRET` | Cloudinary provider API secret |
+| `ADMIN_SESSION_HOURS` / `ADMIN_IDLE_MINUTES` | Optional defaults 8 / 30 |
+| `PORT` | Railway provides this automatically |
+
+6. In **Vercel**, set `NEXT_PUBLIC_API_BASE_URL=https://<railway-domain>/api/v1` and `ADMIN_APP_ORIGIN=https://<vercel-domain>`. That origin must match Railway's `CLIENT_ORIGIN`. Rebuild/redeploy after modifying public variables. If preview protection or default deployment URL differs, use the explicitly intended domain. API must be reachable over HTTPS. Confirm both hosts are running the same latest source revision.
+7. Provision a staff user for review from an authorized terminal using `npm run build --workspace=@sevenco/shared` then `npm run admin:create --workspace=@sevenco/server`. The command uses `server/.env` or environment and prompts for password with hidden echo; confirm database target before running. Use a dedicated test staff record and do not share the password in chat.
+8. Run `node scripts/deployed-smoke.mjs https://<vercel-domain> https://<railway-domain>` for read-only live health, storefront shell, checkout shell and signed-out admin guard verification. It does not replace live browser E2E.
+9. With the dedicated verification data/account, execute the live browser journey: create active brand/category → upload an authorized test image to Cloudinary → create and publish a clearly named test watch → confirm homepage/catalog/detail and real image delivery → add to cart → submit anonymous checkout using synthetic contact/address details → confirm receipt, PKR totals and duplicate protection → admin lookup, note, status transition → archive test product → verify public 404 → sign out and check session revoked. Confirm no private data appears in public receipt, and test desktop/mobile. Avoid test orders against real inventory or real customer data. Clean up only test records where authorized; archives are deliberate history.
+10. Record live URLs, service revisions, verification outcome and any blockers in `docs/PROGRESS.md` / `docs/DEPLOYMENT.md`. Give the user a concise final status and stop before unapproved expansions or spending.
+
+## Deployment readiness and known caveats
+
+- The code and initial deployment configuration were committed/pushed successfully; the latest Railway Dockerfile replaced Render's Blueprint. There is no verified live URL at handoff.
+- No actual Cloudinary transfer was tested locally; previous tests used mocked responses. Cloudinary credentials and actual upload/delivery must be verified on deployed site.
+- Production network routing, trusted proxy/IP handling and throttling at the final hosting topology need review. The API's connection IP limiter currently sees relay addresses, which can create shared rate limits under concurrent traffic. Avoid blindly trusting proxy-provided headers.
+- Actual brand/product photography, operational shipping/tax policy, retention policy, final domain and launch readiness still require user-provided content or decisions. The current checkout deliberately leaves delivery and tax confirmation to staff.
+- Local production builds ran on the available Node version; host Dockerfile uses Node 24. Verify container build and deployed runtime, as they have not been tested here.
+- Do not copy credentials from screenshots or expose local .env values. Only enter secrets into the intended provider's secure configuration UI/CLI. Keep `.env.example` safe and secrets outside git.
+- The user wants work to continue end to end and prefers minimal interruption. Proceed with already-authorized in-scope work; ask only when account authentication, billing, secrets, materially ambiguous product choices or other genuine blockers require their participation.
+
+## Prompt to paste in a new Codex chat
+
+> Continue Sevenco Store from the existing repository at C:\Users\7cost\Downloads\7co. Read AGENTS.md, PERMISSIONS.md, docs/HANDOFF.md, docs/DEPLOYMENT.md, docs/PROGRESS.md, docs/ADMIN_SETUP.md and docs/ADMIN_CATALOG.md first. All development slices and local end-to-end verification are approved. The current task is deployment to Vercel (storefront), Railway (Express API), MongoDB Atlas and Cloudinary, then deployed end-to-end verification of storefront, anonymous checkout and admin workflows. The latest known GitHub revision is 080aef5. Check current dashboard and repository state before continuing. Vercel SMS verification was previously pending, and Railway may have an existing project called generous-trust. Do not redo implemented features. Protect all secrets, use synthetic test data, and report only verified outcomes. Continue until deployment and live verification succeed or a specific blocker needs my action.
