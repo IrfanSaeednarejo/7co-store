@@ -45,5 +45,10 @@ const shipmentSchema = new Schema({
   returns: { type: [receipt], default: [] },
 }, { timestamps: true });
 shipmentSchema.index({ status: 1, updatedAt: -1 });
+shipmentSchema.index({ updatedAt: -1, _id: -1 });
+shipmentSchema.index({ dispatchedAt: 1 });
+shipmentSchema.index({ deliveredAt: 1 });
+shipmentSchema.index({ failedAt: 1 });
+shipmentSchema.index({ "returns.at": 1 });
 shipmentSchema.index({ trackingNumber: 1 }, { sparse: true });
 export const Shipment = model("Shipment", shipmentSchema);

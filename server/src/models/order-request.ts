@@ -73,6 +73,8 @@ const orderSchema = new Schema(
   { timestamps: { createdAt: "submittedAt", updatedAt: "updatedAt" } } as const,
 );
 orderSchema.index({ status: 1, submittedAt: -1 });
+orderSchema.index({ status: 1, reservationManaged: 1, submittedAt: 1, _id: 1 });
+orderSchema.index({ "statusHistory.to": 1, "statusHistory.at": 1 });
 orderSchema.index({ submittedAt: -1, _id: -1 });
 
 export const OrderRequest = model("OrderRequest", orderSchema);

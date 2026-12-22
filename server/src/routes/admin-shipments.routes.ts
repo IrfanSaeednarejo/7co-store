@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { Router } from "express";
 import mongoose from "mongoose";
 import type { z } from "zod";
-import { objectIdSchema, ShipmentPreparationSchema, ShipmentTransitionSchema, ReturnReceiptSchema, type AdminSessionView } from "@sevenco/shared";
+import { objectIdSchema, ShipmentPreparationSchema, ShipmentTransitionSchema, ShipmentQueueQuerySchema, ReturnReceiptSchema, type AdminSessionView } from "@sevenco/shared";
 import { HttpError } from "../errors/http-error.js";
 import { OrderRequest } from "../models/order-request.js";
 import { Shipment } from "../models/shipment.js";
@@ -11,6 +11,15 @@ import { InventoryMovement } from "../models/inventory-movement.js";
 import { Product } from "../models/catalog.js";
 
 export const adminShipmentsRouter = Router();
+const awaitingPreparationStages: mongoose.PipelineStage[] = [
+  { $match: { status: "confirmed", reservationManaged: true } },
+  { $lookup: { from: Shipment.collection.name, localField: "_id", foreignField: "orderId", as: "prepared", pipeline: [{ $project: { _id: 1 } }] } },
+  { $match: { prepared: { $size: 0 } } },
+];
+async function awaitingPreparationCount() {
+  const [row] = await OrderRequest.aggregate<{ count: number }>([...awaitingPreparationStages, { $count: "count" }]).option({ maxTimeMS: 5000 });
+  return row?.count ?? 0;
+}
 const conflict = () => new HttpError(409, "SHIPMENT_CONFLICT", "Shipment changed. Reload and review it.");
 const discrepancy = () => new HttpError(409, "INVENTORY_DISCREPANCY", "Inventory needs staff review before this action.");
 const missing = () => new HttpError(404, "SHIPMENT_NOT_FOUND", "Shipment not found.");
@@ -79,35 +88,45 @@ const recover = async (id: string, mutationId: string, requestHash: string) => {
 };
 
 adminShipmentsRouter.get("/shipments", async (request, response) => {
-  const page = Math.min(1000000, Math.max(1, Number(request.query.page) || 1));
+  const parsed = ShipmentQueueQuerySchema.safeParse(request.query);
+  if (!parsed.success) throw new HttpError(400, "INVALID_SHIPMENT_QUERY", "Check shipment filters.");
+  const { page, status, returns, from, to, sort } = parsed.data;
+  if ((returns === "partial" && status === "returned") || (returns === "complete" && status && status !== "returned"))
+    throw new HttpError(400, "INVALID_SHIPMENT_QUERY", "Return and status filters conflict.");
   const pageSize = 20;
-  const status = typeof request.query.status === "string" ? request.query.status : undefined;
-  const allowed = ["preparing", "dispatched", "in-transit", "delivered", "delivery-failed", "returned", "cancelled"];
-  if (status && !allowed.includes(status)) throw new HttpError(400, "INVALID_SHIPMENT_QUERY", "Invalid shipment status.");
-  const q = typeof request.query.q === "string" ? request.query.q.trim().toUpperCase() : "";
+  const q = parsed.data.q ?? "";
   if (q && !/^SV-[0-9A-F]{1,32}$/.test(q) && !/^[A-Z0-9 -]{3,100}$/.test(q)) throw new HttpError(400, "INVALID_SHIPMENT_QUERY", "Invalid search.");
-  const match: Record<string, unknown> = { ...(status ? { status } : {}) };
+  const match: Record<string, unknown> = { ...(status ? { status } : {}),
+    ...(returns === "complete" ? { status: "returned" } : returns === "partial" ? { "returns.0": { $exists: true }, ...(!status ? { status: { $ne: "returned" } } : {}) } : {}),
+    ...(from || to ? { updatedAt: { ...(from ? { $gte: new Date(`${from}T00:00:00+05:00`) } : {}),
+      ...(to ? { $lt: new Date(new Date(`${to}T00:00:00+05:00`).getTime() + 86400000) } : {}) } } : {}) };
   if (q) {
     if (q.startsWith("SV-")) {
       const orders = await OrderRequest.find({ reference: { $regex: `^${q}` } }).select("_id").limit(100).lean();
       match.orderId = { $in: orders.map((order) => order._id) };
     } else match.trackingNumber = { $regex: `^${q}$`, $options: "i" };
   }
-  const [totalItems, shipments, awaitingPreparation] = await Promise.all([
-    Shipment.countDocuments(match), Shipment.find(match).sort({ updatedAt: -1, _id: -1 }).skip((page - 1) * pageSize).limit(pageSize),
-    OrderRequest.countDocuments({ status: "confirmed", reservationManaged: true, _id: { $nin: await Shipment.distinct("orderId") } }),
+  const [totalItems, awaitingPreparation] = await Promise.all([
+    Shipment.countDocuments(match).maxTimeMS(5000), awaitingPreparationCount(),
   ]);
+  const totalPages = Math.ceil(totalItems / pageSize);
+  const effectivePage = Math.min(page, Math.max(1, totalPages));
+  const direction = sort === "oldest" ? 1 : -1;
+  const shipments = await Shipment.find(match).sort({ updatedAt: direction, _id: direction })
+    .skip((effectivePage - 1) * pageSize).limit(pageSize).maxTimeMS(5000);
   const orderIds = shipments.map((shipment) => shipment.orderId);
   const orders = await OrderRequest.find({ _id: { $in: orderIds } }).select("reference status submittedAt").lean();
-  response.json({ data: shipments.map((shipment) => ({ ...safeShipment(shipment), order: orders.find((order) => order._id.equals(shipment.orderId)) && { reference: orders.find((order) => order._id.equals(shipment.orderId))!.reference, status: orders.find((order) => order._id.equals(shipment.orderId))!.status } })), meta: { page, pageSize, totalItems, totalPages: Math.ceil(totalItems / pageSize), awaitingPreparation } });
+  const byOrder = new Map(orders.map((order) => [order._id.toString(), order]));
+  response.json({ data: shipments.map((shipment) => { const order = byOrder.get(shipment.orderId.toString()); return { ...safeShipment(shipment), order: order ? { reference: order.reference, status: order.status } : undefined }; }), meta: { page: effectivePage, pageSize, totalItems, totalPages, awaitingPreparation } });
 });
 
 adminShipmentsRouter.get("/shipments/awaiting-preparation", async (_request, response) => {
-  const confirmed = await OrderRequest.find({ status: "confirmed", reservationManaged: true })
-    .select("reference submittedAt items.quantity").sort({ submittedAt: 1 }).limit(200).lean();
-  const existing = await Shipment.find({ orderId: { $in: confirmed.map((order) => order._id) } }).select("orderId").lean();
-  const ids = new Set(existing.map((shipment) => shipment.orderId.toString()));
-  response.json({ data: confirmed.filter((order) => !ids.has(order._id.toString())).map((order) => ({
+  const confirmed = await OrderRequest.aggregate<{ _id: mongoose.Types.ObjectId; reference: string; submittedAt: Date; items: { quantity: number }[] }>([
+    ...awaitingPreparationStages,
+    { $sort: { submittedAt: 1, _id: 1 } }, { $limit: 200 },
+    { $project: { reference: 1, submittedAt: 1, "items.quantity": 1 } },
+  ]).option({ maxTimeMS: 5000 });
+  response.json({ data: confirmed.map((order) => ({
     orderId: order._id.toString(), reference: order.reference, submittedAt: order.submittedAt,
     units: order.items.reduce((sum, item) => sum + item.quantity, 0),
   })) });
@@ -120,11 +139,10 @@ adminShipmentsRouter.get("/shipments/metrics", async (_request, response) => {
     Shipment.countDocuments({ status: "dispatched" }),
     Shipment.countDocuments({ status: "in-transit" }),
     Shipment.countDocuments({ status: "delivery-failed" }),
-    OrderRequest.countDocuments({ status: "fulfilled", reservationManaged: true }),
+    Shipment.countDocuments({ status: "delivered" }),
     InventoryReservation.findOne({ status: "active" }).select("createdAt").sort({ createdAt: 1 }).lean(),
   ]);
-  const withShipment = await Shipment.distinct("orderId");
-  const awaitingPreparation = await OrderRequest.countDocuments({ status: "confirmed", reservationManaged: true, _id: { $nin: withShipment } });
+  const awaitingPreparation = await awaitingPreparationCount();
   response.json({ data: { newOrders, awaitingPreparation,
     awaitingDispatch: prepared, dispatched, inTransit: transit, exceptions, delivered,
     oldestPendingReservationMinutes: oldest ? Math.max(0, Math.floor((Date.now() - new Date(oldest.createdAt).getTime()) / 60000)) : null } });

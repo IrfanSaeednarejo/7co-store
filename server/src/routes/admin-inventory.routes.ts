@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { Router } from "express";
-import mongoose from "mongoose";
+import mongoose, { type PipelineStage } from "mongoose";
 import {
   InventoryQuerySchema,
   OpeningBalanceSchema,
@@ -103,34 +103,40 @@ const readMovement = (mutationId: string) =>
 function query(requestQuery: unknown): InventoryQuery {
   return validateCatalog(InventoryQuerySchema, requestQuery, 400);
 }
-async function listProducts() {
-  return Product.find().select("inventory").lean().maxTimeMS(10000);
-}
+const inventoryStages: PipelineStage[] = [
+  { $set: { validBalance: { $and: [
+    { $ne: ["$inventory.reconciledAt", null] },
+    { $isNumber: "$inventory.physicalStock" }, { $isNumber: "$inventory.reservedStock" },
+    { $cond: [{ $isNumber: "$inventory.physicalStock" }, { $eq: [{ $trunc: "$inventory.physicalStock" }, "$inventory.physicalStock"] }, false] },
+    { $cond: [{ $isNumber: "$inventory.reservedStock" }, { $eq: [{ $trunc: "$inventory.reservedStock" }, "$inventory.reservedStock"] }, false] },
+    { $gte: ["$inventory.physicalStock", 0] }, { $gte: ["$inventory.reservedStock", 0] },
+    { $lte: ["$inventory.reservedStock", "$inventory.physicalStock"] },
+    { $lte: ["$inventory.physicalStock", Number.MAX_SAFE_INTEGER] },
+  ] } } },
+  { $set: { computedPhysical: { $cond: ["$validBalance", "$inventory.physicalStock", 0] },
+    computedReserved: { $cond: ["$validBalance", "$inventory.reservedStock", 0] } } },
+  { $set: { computedAvailable: { $subtract: ["$computedPhysical", "$computedReserved"] } } },
+  { $set: { inventoryState: { $switch: { branches: [
+    { case: { $not: ["$validBalance"] }, then: "awaiting-reconciliation" },
+    { case: { $eq: ["$computedAvailable", 0] }, then: "out-of-stock" },
+    { case: { $lte: ["$computedAvailable", threshold] }, then: "low-stock" },
+  ], default: "in-stock" } } } },
+];
 
 adminInventoryRouter.get("/inventory/summary", async (_request, response) => {
-  const products = await listProducts();
-  const summary = {
-    totalSkus: products.length,
-    physicalUnits: 0,
-    reservedUnits: 0,
-    availableUnits: 0,
-    lowStockProducts: 0,
-    outOfStockProducts: 0,
-    awaitingReconciliation: 0,
-    lowStockThreshold: threshold,
-  };
-  for (const product of products) {
-    const b = balance(product);
-    const state = status(b);
-    if (state === "awaiting-reconciliation") summary.awaitingReconciliation++;
-    else {
-      summary.physicalUnits += b.physicalStock;
-      summary.reservedUnits += b.reservedStock;
-      summary.availableUnits += b.availableStock;
-      if (state === "low-stock") summary.lowStockProducts++;
-      if (state === "out-of-stock") summary.outOfStockProducts++;
-    }
-  }
+  const [row] = await Product.aggregate<{
+    totalSkus: number; physicalUnits: number; reservedUnits: number; availableUnits: number;
+    lowStockProducts: number; outOfStockProducts: number; awaitingReconciliation: number;
+  }>([...inventoryStages, { $group: { _id: null, totalSkus: { $sum: 1 },
+    physicalUnits: { $sum: "$computedPhysical" }, reservedUnits: { $sum: "$computedReserved" }, availableUnits: { $sum: "$computedAvailable" },
+    lowStockProducts: { $sum: { $cond: [{ $eq: ["$inventoryState", "low-stock"] }, 1, 0] } },
+    outOfStockProducts: { $sum: { $cond: [{ $eq: ["$inventoryState", "out-of-stock"] }, 1, 0] } },
+    awaitingReconciliation: { $sum: { $cond: [{ $eq: ["$inventoryState", "awaiting-reconciliation"] }, 1, 0] } },
+  } }]).option({ maxTimeMS: 10000 });
+  const summary = { totalSkus: row?.totalSkus ?? 0, physicalUnits: row?.physicalUnits ?? 0,
+    reservedUnits: row?.reservedUnits ?? 0, availableUnits: row?.availableUnits ?? 0,
+    lowStockProducts: row?.lowStockProducts ?? 0, outOfStockProducts: row?.outOfStockProducts ?? 0,
+    awaitingReconciliation: row?.awaitingReconciliation ?? 0, lowStockThreshold: threshold };
   if (
     ![summary.physicalUnits, summary.reservedUnits, summary.availableUnits].every(
       Number.isSafeInteger,
@@ -138,6 +144,52 @@ adminInventoryRouter.get("/inventory/summary", async (_request, response) => {
   )
     throw new HttpError(503, "INVENTORY_TOTAL_OVERFLOW", "Inventory summary is unavailable.");
   response.json({ data: summary });
+});
+
+adminInventoryRouter.get("/reconciliation", async (_request, response) => {
+  const [opening] = await Product.aggregate<{ rows: { _id: mongoose.Types.ObjectId; name: string; sku: string }[]; total: { count: number }[] }>([
+    ...inventoryStages, { $match: { inventoryState: "awaiting-reconciliation" } },
+    { $facet: { rows: [{ $sort: { name: 1, _id: 1 } }, { $limit: 100 }, { $project: { name: 1, sku: 1 } }], total: [{ $count: "count" }] } },
+  ]).option({ maxTimeMS: 10000 });
+  const [differences] = await Product.aggregate<{ rows: { _id: mongoose.Types.ObjectId; name: string; sku: string; reservedUnits: number; activeUnits: number; difference: number }[]; total: { count: number }[] }>([
+    ...inventoryStages, { $match: { validBalance: true } },
+    { $lookup: { from: InventoryReservation.collection.name, localField: "_id", foreignField: "productId", as: "allocations",
+      pipeline: [{ $match: { status: "active" } }, { $group: { _id: null, units: { $sum: "$quantity" } } }] } },
+    { $set: { activeUnits: { $ifNull: [{ $first: "$allocations.units" }, 0] }, reservedUnits: "$inventory.reservedStock" } },
+    { $set: { difference: { $subtract: ["$reservedUnits", "$activeUnits"] } } },
+    { $match: { difference: { $ne: 0 } } },
+    { $facet: { rows: [{ $sort: { name: 1, _id: 1 } }, { $limit: 100 }, { $project: { name: 1, sku: 1, reservedUnits: 1, activeUnits: 1, difference: 1 } }], total: [{ $count: "count" }] } },
+  ]).option({ maxTimeMS: 10000 });
+  const [invalid] = await Product.aggregate<{ rows: { _id: mongoose.Types.ObjectId; name: string; sku: string }[]; total: { count: number }[] }>([
+    ...inventoryStages,
+    { $match: { "inventory.reconciledAt": { $ne: null }, validBalance: false } },
+    { $facet: { rows: [{ $sort: { name: 1, _id: 1 } }, { $limit: 100 }, { $project: { name: 1, sku: 1 } }], total: [{ $count: "count" }] } },
+  ]).option({ maxTimeMS: 10000 });
+  const [orphans] = await InventoryReservation.aggregate<{ rows: { _id: mongoose.Types.ObjectId; productId: mongoose.Types.ObjectId; orderId: mongoose.Types.ObjectId; quantity: number }[]; total: { count: number }[] }>([
+    { $match: { status: "active" } },
+    { $lookup: { from: Product.collection.name, localField: "productId", foreignField: "_id", as: "product", pipeline: [{ $project: { _id: 1 } }] } },
+    { $lookup: { from: OrderRequest.collection.name, localField: "orderId", foreignField: "_id", as: "order", pipeline: [{ $project: { _id: 1 } }] } },
+    { $match: { $or: [{ product: { $size: 0 } }, { order: { $size: 0 } }] } },
+    { $facet: { rows: [{ $sort: { _id: 1 } }, { $limit: 100 }, { $project: { productId: 1, orderId: 1, quantity: 1 } }], total: [{ $count: "count" }] } },
+  ]).option({ maxTimeMS: 10000 });
+  const [duplicates] = await InventoryReservation.aggregate<{ rows: { _id: { productId: mongoose.Types.ObjectId; orderId: mongoose.Types.ObjectId }; count: number }[]; total: { count: number }[] }>([
+    { $group: { _id: { productId: "$productId", orderId: "$orderId" }, count: { $sum: 1 } } },
+    { $match: { count: { $gt: 1 } } },
+    { $facet: { rows: [{ $sort: { count: -1, "_id.productId": 1, "_id.orderId": 1 } }, { $limit: 100 }], total: [{ $count: "count" }] } },
+  ]).option({ maxTimeMS: 10000 });
+  const legacyMatch = { reservationManaged: { $ne: true }, status: { $in: ["new", "reviewed", "confirmed"] as const } };
+  const [legacyCount, legacy] = await Promise.all([
+    OrderRequest.countDocuments(legacyMatch).maxTimeMS(5000),
+    OrderRequest.find(legacyMatch).select("reference status submittedAt").sort({ submittedAt: 1, _id: 1 }).limit(100).lean().maxTimeMS(5000),
+  ]);
+  response.json({ data: {
+    awaitingOpening: { count: opening?.total[0]?.count ?? 0, products: (opening?.rows ?? []).map((row) => ({ id: row._id.toString(), name: row.name, sku: row.sku })) },
+    discrepancies: { count: differences?.total[0]?.count ?? 0, products: (differences?.rows ?? []).map((row) => ({ id: row._id.toString(), name: row.name, sku: row.sku, reservedUnits: row.reservedUnits, activeUnits: row.activeUnits, difference: row.difference })) },
+    invalidBalances: { count: invalid?.total[0]?.count ?? 0, products: (invalid?.rows ?? []).map((row) => ({ id: row._id.toString(), name: row.name, sku: row.sku })) },
+    orphanedAllocations: { count: orphans?.total[0]?.count ?? 0, allocations: (orphans?.rows ?? []).map((row) => ({ id: row._id.toString(), productId: row.productId.toString(), orderId: row.orderId.toString(), quantity: row.quantity })) },
+    duplicateAllocations: { count: duplicates?.total[0]?.count ?? 0, groups: (duplicates?.rows ?? []).map((row) => ({ productId: row._id.productId.toString(), orderId: row._id.orderId.toString(), count: row.count })) },
+    legacyCommitments: { count: legacyCount, orders: legacy.map((row) => ({ id: row._id.toString(), reference: row.reference, status: row.status, submittedAt: row.submittedAt.toISOString() })) },
+  } });
 });
 
 adminInventoryRouter.get("/inventory", async (request, response) => {
@@ -151,12 +203,30 @@ adminInventoryRouter.get("/inventory", async (request, response) => {
           ],
         }
       : {}),
-    ...(category ? { categoryIds: category } : {}),
+    ...(category ? { categoryIds: new mongoose.Types.ObjectId(category) } : {}),
   };
-  const products = await Product.find(match)
-    .select("name sku slug categoryIds images status inventory")
-    .lean()
-    .maxTimeMS(10000);
+  const sorts = {
+    name: { name: 1, _id: 1 }, sku: { sku: 1, _id: 1 },
+    "available-asc": { computedAvailable: 1, _id: 1 },
+    "available-desc": { computedAvailable: -1, _id: 1 },
+    adjusted: { "inventory.lastAdjustmentAt": -1, _id: 1 },
+  } as const;
+  const [result] = await Product.aggregate<{ data: ProductRecord[]; meta: { totalItems: number }[] }>([
+    { $match: match }, ...inventoryStages,
+    ...(requestedStatus ? [{ $match: { inventoryState: requestedStatus } } as PipelineStage] : []),
+    { $facet: { data: [{ $sort: sorts[sort] }, { $skip: (page - 1) * pageSize }, { $limit: pageSize },
+      { $project: { name: 1, sku: 1, slug: 1, categoryIds: 1, images: 1, status: 1, inventory: 1 } }],
+      meta: [{ $count: "totalItems" }] } },
+  ]).option({ maxTimeMS: 10000 });
+  const totalItems = result?.meta[0]?.totalItems ?? 0;
+  const totalPages = Math.ceil(totalItems / pageSize);
+  const effectivePage = Math.min(page, Math.max(1, totalPages));
+  const products = effectivePage === page ? result?.data ?? [] : await Product.aggregate<ProductRecord>([
+    { $match: match }, ...inventoryStages,
+    ...(requestedStatus ? [{ $match: { inventoryState: requestedStatus } } as PipelineStage] : []),
+    { $sort: sorts[sort] }, { $skip: (effectivePage - 1) * pageSize }, { $limit: pageSize },
+    { $project: { name: 1, sku: 1, slug: 1, categoryIds: 1, images: 1, status: 1, inventory: 1 } },
+  ]).option({ maxTimeMS: 10000 });
   const categories = await Category.find({
     _id: { $in: products.flatMap((product) => product.categoryIds.slice(0, 1)) },
   })
@@ -164,24 +234,9 @@ adminInventoryRouter.get("/inventory", async (request, response) => {
     .lean()
     .maxTimeMS(5000);
   const categoryNames = new Map(categories.map((item) => [item._id.toHexString(), item.name]));
-  let records = await Promise.all(products.map((product) => present(product, categoryNames)));
-  if (requestedStatus) records = records.filter((record) => record.status === requestedStatus);
-  records.sort((a, b) =>
-    sort === "sku"
-      ? a.sku.localeCompare(b.sku)
-      : sort === "available-asc"
-        ? a.availableStock - b.availableStock
-        : sort === "available-desc"
-          ? b.availableStock - a.availableStock
-          : sort === "adjusted"
-            ? (b.lastAdjustmentAt ?? "").localeCompare(a.lastAdjustmentAt ?? "")
-            : a.name.localeCompare(b.name),
-  );
-  const totalItems = records.length;
-  const totalPages = Math.ceil(totalItems / pageSize);
-  const effectivePage = Math.min(page, Math.max(1, totalPages));
+  const records = await Promise.all(products.map((product) => present(product, categoryNames)));
   response.json({
-    data: records.slice((effectivePage - 1) * pageSize, effectivePage * pageSize),
+    data: records,
     meta: { page: effectivePage, pageSize, totalItems, totalPages },
   });
 });

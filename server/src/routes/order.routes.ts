@@ -464,11 +464,11 @@ orderRouter.get("/orders/tracking/:reference", trackingLimit, async (request, re
   checkDatabase();
   const order = await OrderRequest.findOne({ reference: parsed.data })
     .select("reference status submittedAt reservationManaged currency subtotalPaisa deliveryFeePaisa totalPaisa items.name items.pricePaisa items.quantity")
-    .lean();
+    .lean().maxTimeMS(5000);
   if (!order) throw noMatch();
   const shipment = order.reservationManaged ? await Shipment.findOne({ orderId: order._id })
     .select("status method courierName trackingNumber preparedAt dispatchedAt deliveredAt failedAt returnedAt events.to events.at returns.lines.received returns.lines.sellable returns.lines.unsellable -_id")
-    .lean() : null;
+    .lean().maxTimeMS(5000) : null;
   response.json({ data: {
     reference: order.reference, requestStatus: order.status, submittedAt: order.submittedAt,
     currency: order.currency, subtotalPaisa: order.subtotalPaisa ?? order.totalPaisa,

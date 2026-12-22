@@ -66,7 +66,9 @@ const productSchema = new Schema(
   { timestamps: true },
 );
 
-productSchema.index({ name: "text", description: "text" });
+productSchema.index({ name: "text", sku: "text", shortDescription: "text", description: "text", "specifications.value": "text" },
+  { weights: { sku: 10, name: 8, "specifications.value": 2, shortDescription: 1, description: 1 } });
+productSchema.index({ status: 1, name: 1, _id: 1 });
 productSchema.index({ status: 1, pricePaisa: 1, _id: 1 });
 productSchema.index({ status: 1, createdAt: -1, _id: 1 });
 productSchema.index({ status: 1, brandId: 1 });

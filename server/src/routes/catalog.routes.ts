@@ -86,9 +86,25 @@ catalogRouter.get("/products", async (request, response) => {
     return;
   }
 
+  const term = q?.replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
+  if (q && !term) {
+    response.json({ data: [], meta: { page: 1, pageSize, totalPages: 0, totalItems: 0 } });
+    return;
+  }
+  const escaped = term?.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const exactSku = term ? await Product.findOne({ sku: term, status: "active" }).select("_id").lean().maxTimeMS(5000) : null;
+  const [matchingBrands, matchingCategories] = term ? await Promise.all([
+    Brand.find({ status: "active", name: { $regex: `^${escaped}`, $options: "i" } }).select("_id").limit(20).lean().maxTimeMS(5000),
+    Category.find({ status: "active", name: { $regex: `^${escaped}`, $options: "i" } }).select("_id").limit(20).lean().maxTimeMS(5000),
+  ]) : [[], []];
+
   const match = {
     status: "active" as const,
-    ...(q ? { $text: { $search: q } } : {}),
+    ...(exactSku ? { _id: exactSku._id } : term ? { $or: [
+      { sku: term }, { name: term }, { $text: { $search: term } },
+      ...(matchingBrands.length ? [{ brandId: { $in: matchingBrands.map((item) => item._id) } }] : []),
+      ...(matchingCategories.length ? [{ categoryIds: { $in: matchingCategories.map((item) => item._id) } }] : []),
+    ] } : {}),
     ...(brandRecord ? { brandId: brandRecord._id } : {}),
     ...(categoryRecord ? { categoryIds: categoryRecord._id } : {}),
     ...(minPricePaisa !== undefined || maxPricePaisa !== undefined
@@ -110,8 +126,9 @@ catalogRouter.get("/products", async (request, response) => {
         { $match: match },
         ...(sort === "featured"
           ? ([
-              { $set: { catalogRank: { $ifNull: ["$featuredRank", Number.MAX_SAFE_INTEGER] } } },
-              { $sort: { catalogRank: 1, createdAt: -1, _id: 1 } },
+              { $set: { catalogRank: { $ifNull: ["$featuredRank", Number.MAX_SAFE_INTEGER] },
+                ...(term ? { exactRank: { $cond: [{ $eq: ["$sku", term] }, 0, { $cond: [{ $eq: ["$name", term] }, 1, 2] }] } } : {}) } },
+              { $sort: term ? { exactRank: 1 as const, catalogRank: 1 as const, createdAt: -1 as const, _id: 1 as const } : { catalogRank: 1 as const, createdAt: -1 as const, _id: 1 as const } },
             ] as const)
           : [{ $sort: sorts[sort] }]),
         { $skip: offset },
