@@ -1,5 +1,7 @@
 # Admin Order Detail
 
+Phase 6: The protected detail identifies legacy, active, released or discrepant reservation state and lists each allocation with SKU, quantity, timestamps, movement ID and a link to inventory. Review and confirmation retain reserved units. Cancellation requires a reason and explains the release effect before confirmation. Reserved orders cannot use the old fulfilled action; historical fulfilled orders remain readable without shipment claims. Conflicting or failed mutations preserve retry details.
+
 Phase 5: Protected details display the accepted merchandise subtotal, delivery charge, final total, currency, tax treatment and delivery policy revision. Changing the current policy does not alter accepted orders. Historical orders show an unrecorded charge rather than zero.
 
 ## Purpose and route

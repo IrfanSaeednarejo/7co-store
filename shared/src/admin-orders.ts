@@ -55,6 +55,8 @@ const summary = z.object({
   itemCount: z.number().int().nonnegative(),
   totalPaisa: money,
   currency: z.literal("PKR"),
+  reservationManaged: z.boolean(),
+  pendingAgeMinutes: z.number().int().nonnegative().nullable(),
 });
 const actor = z.object({ id: objectIdSchema, displayName: z.string() });
 const entry = z.object({ id: z.uuid(), at: z.iso.datetime(), actor });
@@ -80,6 +82,21 @@ export const AdminOrderResponseSchema = z.object({
     deliveryFeePaisa: money.nullable(),
     deliveryPolicyRevision: z.number().int().positive().nullable(),
     taxInclusive: z.boolean().nullable(),
+    reservationStatus: z.enum(["legacy", "active", "released", "discrepancy"]),
+    reservations: z.array(
+      z.object({
+        id: objectIdSchema,
+        productId: objectIdSchema,
+        sku: z.string(),
+        quantity: z.number().int().positive(),
+        status: z.enum(["active", "released"]),
+        createdAt: z.iso.datetime(),
+        createdMutationId: z.uuid(),
+        releasedAt: z.iso.datetime().nullable(),
+        releaseMutationId: z.uuid().nullable(),
+        releaseReason: z.string().nullable(),
+      }),
+    ),
     customer: z.object({ fullName: z.string(), email: z.string(), phone: z.string() }),
     delivery: z.object({
       addressLine1: z.string(),
@@ -105,12 +122,21 @@ export const AdminOrderResponseSchema = z.object({
 export const AdminOrderCountsSchema = z.object({
   data: z.record(OrderStatusSchema, z.number().int().nonnegative()),
 });
-export const AdminStatusUpdateSchema = z.strictObject({
-  mutationId: z.uuid({ version: "v4" }),
-  from: OrderStatusSchema,
-  to: OrderStatusSchema,
-  note: z.string().trim().max(1000).optional(),
-});
+export const AdminStatusUpdateSchema = z
+  .strictObject({
+    mutationId: z.uuid({ version: "v4" }),
+    from: OrderStatusSchema,
+    to: OrderStatusSchema,
+    note: z.string().trim().max(1000).optional(),
+  })
+  .superRefine((input, context) => {
+    if (input.to === "cancelled" && (!input.note || input.note.length < 3))
+      context.addIssue({
+        code: "custom",
+        path: ["note"],
+        message: "Enter a cancellation reason of at least 3 characters.",
+      });
+  });
 export const AdminNoteCreateSchema = z.strictObject({
   mutationId: z.uuid({ version: "v4" }),
   note: z.string().trim().min(1, "Enter a staff note.").max(1000),

@@ -94,10 +94,15 @@ export const InventoryMovementSchema = z.object({
   reservedStock: units,
   delta: signedUnits,
   reason: z.string(),
-  actor: z.object({ id: objectIdSchema, displayName: z.string() }),
+  actor: z.object({
+    id: objectIdSchema,
+    displayName: z.string(),
+    source: z.enum(["staff", "system"]).optional(),
+  }),
   at: z.iso.datetime(),
   revision,
   relatedReference: z.string().optional(),
+  relatedReservationId: objectIdSchema.optional(),
 });
 export const InventoryResponseSchema = z.object({ data: InventoryRecordSchema });
 export const InventoryActionResponseSchema = z.object({
@@ -132,6 +137,20 @@ export const InventorySummaryResponseSchema = z.object({
     awaitingReconciliation: units,
     lowStockThreshold: units,
   }),
+});
+export const InventoryReservationsResponseSchema = z.object({
+  data: z.array(
+    z.object({
+      id: objectIdSchema,
+      orderId: objectIdSchema,
+      reference: z.string(),
+      quantity: units,
+      createdAt: z.iso.datetime(),
+      status: z.enum(["active", "released"]),
+      releasedAt: z.iso.datetime().nullable(),
+    }),
+  ),
+  meta: z.object({ activeUnits: units, balanceMatchesAllocations: z.boolean() }),
 });
 export type InventoryRecord = z.infer<typeof InventoryRecordSchema>;
 export type InventoryQuery = z.infer<typeof InventoryQuerySchema>;

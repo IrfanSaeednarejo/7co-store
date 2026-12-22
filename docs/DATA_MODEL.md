@@ -1,12 +1,17 @@
 # Data model
 
-MongoDB collections use Mongoose schemas with timestamps, strict field allowlists, and Zod validation at request boundaries. Money is represented in integer paisa (`pricePaisa`); every current record uses `currency: "PKR"`. Phase 4 inventory rules are approved in D-011; order and shipment integration remains in later phases.
+## Phase 6 allocation model
+`InventoryReservation` records one unique `(orderId, productId)` allocation with SKU snapshot, positive safe-integer quantity, active or released state, creation and optional release timestamps/reason and mutation IDs. The Product document remains the balance authority; the sum of active reservations must match `inventory.reservedStock`. Checkout and cancellation check this accounting relation and reject discrepancies for staff investigation. There is no automatic expiration or Phase 6 consumed state. The model and indexes support a future Phase 7 consumption transition.
+
+New `OrderRequest` documents set immutable `reservationManaged: true`; its absence classifies historical orders as legacy. Historical orders receive no inferred reservation. Inventory movements of type `reservation` increase only reserved units; `release` decreases only reserved units. Each line has its own stable operation ID, order reference, reservation ID, actor/source, before/after balances and resulting revision. Physical units do not change in Phase 6 allocation or cancellation.
+
+MongoDB collections use Mongoose schemas with timestamps, strict field allowlists, and Zod validation at request boundaries. Money is represented in integer paisa (`pricePaisa`); every current record uses `currency: "PKR"`. Phase 4 inventory rules are approved in D-011; Phase 6 order allocation is approved in D-013; shipment integration remains Phase 7 work.
 
 ## Product
 - Phase 4 authority: `inventory.physicalStock`, `inventory.reservedStock`, `inventory.revision`, `inventory.reconciledAt`, and `inventory.lastAdjustmentAt` live on Product. Available stock is derived as physical minus reserved; it is never stored separately. Both balances must be safe nonnegative integers and reserved cannot exceed physical. New and legacy records without a verified opening event are unavailable through public catalog and checkout.
 - Legacy `inventory.quantity` is retained read-only as a reconciliation candidate. It is never the available balance. Staff must count physical units and explicitly confirm an opening event; no production migration or automatic backfill ran in Phase 4.
 - `InventoryMovement` stores one immutable event per unique mutation ID, including product/SKU, operation type, previous/resulting balances, delta, reason, actor, timestamp and resulting revision. A partial unique index permits only one opening event per product. A product and its movement are written in one MongoDB transaction.
-- Product editing no longer accepts inventory in the shared mutation contract. SKU changes after reconciliation are rejected. Archiving with reserved units is rejected. Reservation mutations and dispatch consumption are reserved for Phases 6 and 7.
+- Product editing no longer accepts inventory in the shared mutation contract. SKU changes after reconciliation are rejected. Archiving with reserved units is rejected. Phase 6 owns reservation mutations; dispatch consumption remains Phase 7 work.
 - `_id`, `name`, unique `slug`, unique `sku`, `shortDescription`, `description`.
 - `pricePaisa` (nonnegative safe integer), `currency` (`PKR`), `brandId`, `categoryIds[]`, optional `featuredRank` for curated home ordering.
 - `specifications[]`: `{ name, value }`.
@@ -32,7 +37,7 @@ MongoDB collections use Mongoose schemas with timestamps, strict field allowlist
 - Proposed statuses: `new → reviewed → confirmed → fulfilled`; allow cancellation before fulfillment. Confirm meanings and transitions at Gate 1.
 - Indexes: unique `reference`; `{status, submittedAt desc}`; `submittedAt desc`.
 - No payment details are stored. The server loads current product prices and availability when creating the request; client-supplied totals are ignored.
-- The requested items and pricing are saved as submitted snapshots. Submission does not reserve or decrement stock in Phase 5. Phase 6 must make reservation and order acceptance transactional.
+- The requested items and pricing are saved as submitted snapshots. Phase 6 submission reserves but does not decrement physical stock.
 
 ## DeliveryPolicy and DeliveryPolicyChange
 - A single `DeliveryPolicy` document with `_id: default` holds the authoritative fee in safe integer paisa, PKR currency, Pakistan supported country, tax-inclusive flag, positive revision, update date and staff attribution. Missing or invalid configuration blocks new checkout; zero is valid only when explicitly saved.

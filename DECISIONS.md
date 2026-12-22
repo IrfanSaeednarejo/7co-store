@@ -2,6 +2,13 @@
 
 ## Accepted context
 
+### D-013: Phase 6 transactional reservation and cancellation
+- Status: Owner approved for Phase 6 implementation. No deployment or real-shopper enablement is authorized in this phase.
+- Cart additions do not allocate stock. A successful new order request reserves every item atomically; a shortage or any validation failure accepts none. Product `inventory.reservedStock` remains the authoritative aggregate and equals active per-order reservation records. Available stock is physical minus reserved.
+- Reservations remain active through staff review and confirmation without automatic expiry. Cancellation from new, reviewed or confirmed releases every active allocation exactly once in a transaction, leaves physical stock unchanged, and requires a staff reason. Dispatch consumption, shipment and returns belong to Phase 7.
+- Legacy orders without `reservationManaged: true` have no inferred allocations. Their cancellation never releases stock. Staff must review open historical commitments and any pre-existing nonzero reserved balance without matching records before rollout.
+- Newly reserved orders cannot enter the legacy fulfilled status until Phase 7 dispatch exists. Historical fulfilled records remain readable and are not interpreted as delivered shipments.
+
 ### D-011: Phase 4 inventory policy
 - Status: Owner approved for the Phase 4 foundation.
 - One unique SKU identifies one watch product. Orderable products require tracked, staff-verified opening physical units. Legacy `inventory.quantity` is only a candidate for that count.
@@ -9,7 +16,7 @@
 - Stock adjustments require an authenticated staff action, a reason, an operation ID, and an immutable movement. No ordinary product edit may replace stock.
 - Low and out of stock monitoring belongs in the admin interface. Implementation default (still configurable): 3 available units through `INVENTORY_LOW_STOCK_THRESHOLD`; the owner described 3 as a proposed initial default. This is an alert threshold, not an order limit.
 - No automatic reservation expiration initially. Reservations remain allocated after staff confirmation; cancellation before dispatch releases them; dispatch consumes both physical and reserved units.
-- The approved reservation and dispatch rules are **future implementation work**. Phase 4 does not create reservations, release them, or dispatch shipments. Phase 5 adds fixed delivery charges; Phase 6 adds transactional checkout reservations and cancellation; Phase 7 adds shipment, delivery, and return workflows.
+- Phase 4 did not create reservations, release them, or dispatch shipments. Phase 5 added fixed delivery charges; Phase 6 implements transactional checkout reservations and cancellation under D-013. Phase 7 adds dispatch, shipment, delivery, and return workflows.
 - Do not deploy or enable the expanded inventory workflow for real shoppers before Phase 6 has been implemented and verified.
 
 ### D-012: Phase 5 delivery pricing

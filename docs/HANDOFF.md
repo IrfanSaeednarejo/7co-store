@@ -2,6 +2,8 @@
 
 ## Start here
 
+**Phase 6 update:** Transactional order allocation and cancellation were implemented and locally verified on synthetic replica-set data. D-013 and the Phase 6 progress, architecture, API, data model and testing entries describe the current source. The working tree retains uncommitted Phase 5 and 6 changes. Do not deploy or modify production records; staff must review historical open commitments and aggregate reservation mismatches before any future rollout. Phase 7 dispatch, shipment and returns are outstanding.
+
 **Phase 5 update:** Local delivery pricing is implemented without deployment. D-012 and the Phase 5 entries in PROGRESS, API, DATA_MODEL and TESTING describe the policy, checkout and historical compatibility. Authorized staff explicitly initialize the default policy; startup never does. Keep the expanded checkout off real shopper traffic until Phase 6 transactionally reserves stock. Deployment steps below are historical and do not authorize production changes in this phase.
 
 **Phase 4 update (newer than the deployment instructions below):** The local inventory foundation is implemented and locally verified. Consult D-011, `docs/pages/admin-inventory.md`, and the Phase 4 entry in `docs/PROGRESS.md`. Do not release Phase 4 to real shoppers: checkout still does not reserve stock. Phase 5 adds fixed delivery pricing; Phase 6 must add transactional checkout reservations before rollout. The previous-cycle deployment notes below are retained as historical context.

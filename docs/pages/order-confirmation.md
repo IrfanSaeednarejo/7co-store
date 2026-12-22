@@ -1,5 +1,7 @@
 # Order confirmation
 
+Phase 6: New receipts say requested units were allocated for manual processing. They do not imply payment, dispatch or delivery. Legacy receipts omit this allocation claim. Public data does not expose reserved balances, movement history, staff notes or contact details.
+
 Phase 5: Private-reference receipts display immutable subtotal, delivery charge and accepted total with tax treatment, without customer contact/address or internal staff data. A historical order with no delivery snapshot explicitly says charges were not recorded and retains its original merchandise total.
 
 ## Purpose and route

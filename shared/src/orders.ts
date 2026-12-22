@@ -61,11 +61,12 @@ export const OrderCreatedResponseSchema = z.object({
     totalPaisa: price,
     deliveryPolicyRevision: z.number().int().positive().nullable(),
     taxInclusive: z.boolean().nullable(),
+    items: z.array(z.object({ name: z.string(), pricePaisa: price, quantity })),
   }),
 });
 export const OrderConfirmationResponseSchema = z.object({
   data: OrderCreatedResponseSchema.shape.data.extend({
-    items: z.array(z.object({ name: z.string(), pricePaisa: price, quantity })),
+    reservationManaged: z.boolean(),
   }),
 });
 

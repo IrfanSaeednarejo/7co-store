@@ -13,7 +13,7 @@ All routes below are under `/api/v1/admin`, require an active staff session, and
 | POST | `/inventory/:id/opening` | Confirm `physicalStock`, `revision`, `mutationId`, and reason once. |
 | POST | `/inventory/:id/adjustments` | Apply signed `delta`, type, `revision`, `mutationId`, and reason. |
 
-Writes reject stale revisions, negative or unsafe balances, reductions below reserved stock, and operation IDs reused with different data. An identical retry returns the committed movement. Public product responses retain `available` and `quantityLimit`, derived from reconciled physical minus reserved stock. Public responses do not include reserved stock or movements. Phase 4 checkout still only checks availability; transactional reservation is Phase 6.
+Writes reject stale revisions, negative or unsafe balances, reductions below reserved stock, and operation IDs reused with different data. An identical retry returns the committed movement. Public product responses retain `available` and `quantityLimit`, derived from reconciled physical minus reserved stock. Public responses do not include reserved stock or movements. Phase 6 checkout adds transactional reservation.
 
 Base path: `/api/v1`. JSON success responses use `{ "data": ..., "meta"?: ... }`. Errors use `{ "error": { "code", "message", "fieldErrors"?: ..., "requestId" } }`. Every request body, query, and path parameter is validated on the server with the shared Zod contract in `DECISIONS.md` D-004. Money is PKR in paisa (`pricePaisa`) in the API; the UI formats it as PKR.
 
@@ -94,7 +94,13 @@ Protected `GET /api/v1/admin/delivery-policy` returns the policy or `null`. `POS
 
 New `POST /api/v1/orders` requests include `expectedDeliveryFeePaisa` and `expectedDeliveryPolicyRevision`. The server reads the current policy, validates Pakistan as destination, verifies products and prices, and computes safe integer `subtotalPaisa + deliveryFeePaisa = totalPaisa`. A stale fee returns 409 `DELIVERY_PRICE_CHANGED` with `error.currentPricing`; no order is saved. An accepted idempotency key is looked up first and returns its original reference and pricing on an identical retry, even after a policy change. Legacy accepted retries retain their old request hash; legacy payloads cannot create new orders. Receipts and admin details expose nullable delivery fields for historical records. Checkout requests never include a trusted client total.
 
-The Phase 5 pricing validation point is the server read of the policy before creating the order. If staff update the policy after that read, the accepted order retains the validated fee snapshot. Phase 6 must read pricing and reserve stock inside the same order-creation transaction so that final acceptance has a consistent boundary.
+Phase 5 originally validated pricing at the server policy read before order creation. Phase 6 moved this read into the order transaction and added a policy write fence so concurrent fee changes conflict with checkout acceptance.
+
+### Phase 6 reservation lifecycle
+
+New `POST /api/v1/orders` requests commit Product reserved-stock changes, one reservation and one movement per item, and the order snapshot in a single MongoDB transaction. The server guards each product update using its current status, price, inventory revision and database-computed available units. `ITEM_UNAVAILABLE`, `PRICE_CHANGED`, `DELIVERY_PRICE_CHANGED` and `INVENTORY_RECONCILIATION_REQUIRED` accept no partial order. A matching accepted idempotency key returns its original receipt and does not reserve again. Uncertain commits are recovered by key and request hash where possible; otherwise the client safely retries its original attempt.
+
+Protected `GET /api/v1/admin/inventory/:id/reservations` lists recent allocations, related order references and whether active allocation units match Product's reserved balance. Protected order detail includes `reservationManaged`, reservation status and allocation entries. `PATCH /api/v1/admin/orders/:id/status` with `to:"cancelled"` requires a reason and uses a transaction to release every active reservation, append release movements and change the order status. Review and confirmation do not touch stock. Reserved orders reject the legacy `confirmed → fulfilled` transition. Public confirmation exposes only `reservationManaged` as a customer-safe allocation indicator.
 
 Shared package: root `shared/` workspace with `zod` request/response schemas and inferred TypeScript types; see D-004. Core schemas: `Product`, `ProductInput`, `Category`, `Brand`, `CreateOrderRequest`, `OrderRequest`, `OrderStatus`, `AdminLogin`, `PaginatedQuery`, and `ApiError`.
 
