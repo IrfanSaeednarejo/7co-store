@@ -11,6 +11,8 @@ import {
 import { HttpError } from "../errors/http-error.js";
 import { Product, Category } from "../models/catalog.js";
 import { InventoryMovement } from "../models/inventory-movement.js";
+import { InventoryReservation } from "../models/inventory-reservation.js";
+import { OrderRequest } from "../models/order-request.js";
 import { validateCatalog, escapeSearch } from "./admin-catalog-helpers.js";
 
 export const adminInventoryRouter = Router();
@@ -83,10 +85,17 @@ function movementView(doc: NonNullable<Awaited<ReturnType<typeof readMovement>>>
     reservedStock: doc.reservedStock,
     delta: doc.delta,
     reason: doc.reason,
-    actor: { id: doc.actor.id.toHexString(), displayName: doc.actor.displayName },
+    actor: {
+      id: doc.actor.id.toHexString(),
+      displayName: doc.actor.displayName,
+      source: doc.actor.source ?? "staff",
+    },
     at: doc.at.toISOString(),
     revision: doc.revision,
     ...(doc.relatedReference ? { relatedReference: doc.relatedReference } : {}),
+    ...(doc.relatedReservationId
+      ? { relatedReservationId: doc.relatedReservationId.toHexString() }
+      : {}),
   };
 }
 const readMovement = (mutationId: string) =>
@@ -208,6 +217,41 @@ adminInventoryRouter.get("/inventory/:id/history", async (request, response) => 
   response.json({
     data: rows.map(movementView),
     meta: { page: effectivePage, pageSize, totalItems, totalPages },
+  });
+});
+adminInventoryRouter.get("/inventory/:id/reservations", async (request, response) => {
+  const productId = id(request.params.id);
+  const product = await readProduct(productId);
+  if (!product) throw new HttpError(404, "INVENTORY_NOT_FOUND", "Inventory record not found.");
+  const active = await InventoryReservation.aggregate<{ quantity: number }>([
+    { $match: { productId: product._id, status: "active" } },
+    { $group: { _id: null, quantity: { $sum: "$quantity" } } },
+  ]);
+  const rows = await InventoryReservation.find({ productId: product._id })
+    .sort({ status: 1, createdAt: -1 })
+    .limit(50)
+    .lean()
+    .maxTimeMS(5000);
+  const orders = await OrderRequest.find({ _id: { $in: rows.map((row) => row.orderId) } })
+    .select("reference")
+    .lean()
+    .maxTimeMS(5000);
+  const references = new Map(orders.map((order) => [order._id.toHexString(), order.reference]));
+  response.json({
+    data: rows.map((row) => ({
+      id: row._id.toHexString(),
+      orderId: row.orderId.toHexString(),
+      reference: references.get(row.orderId.toHexString()) ?? "Unavailable order",
+      quantity: row.quantity,
+      createdAt: row.createdAt,
+      status: row.status,
+      releasedAt: row.releasedAt ?? null,
+    })),
+    meta: {
+      activeUnits: active[0]?.quantity ?? 0,
+      balanceMatchesAllocations:
+        (active[0]?.quantity ?? 0) === (product.inventory?.reservedStock ?? 0),
+    },
   });
 });
 

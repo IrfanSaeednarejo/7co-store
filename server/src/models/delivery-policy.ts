@@ -8,6 +8,7 @@ const policySchema = new Schema({
   supportedCountry: { type: String, required: true, enum: ["Pakistan"] },
   taxInclusive: { type: Boolean, required: true, validate: (value: boolean) => value === true },
   revision: { type: Number, required: true, min: 1, validate: Number.isSafeInteger },
+  checkoutFence: { type: String, select: false },
   updatedAt: { type: Date, required: true },
   updatedBy: { type: String, required: true },
 });

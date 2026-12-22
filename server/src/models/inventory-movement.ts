@@ -5,6 +5,7 @@ const actor = new Schema(
   {
     id: { type: Schema.Types.ObjectId, required: true },
     displayName: { type: String, required: true },
+    source: { type: String, enum: ["staff", "system"], default: "staff" },
   },
   { _id: false },
 );
@@ -39,6 +40,7 @@ const movement = new Schema(
     at: { type: Date, required: true },
     revision: safe,
     relatedReference: String,
+    relatedReservationId: { type: Schema.Types.ObjectId, ref: "InventoryReservation" },
   },
   { versionKey: false },
 );

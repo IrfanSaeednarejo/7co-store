@@ -46,9 +46,10 @@ function view(policy: {
     updatedBy: policy.updatedBy,
   };
 }
-export async function currentDeliveryPolicy() {
+export async function currentDeliveryPolicy(session?: mongoose.ClientSession) {
   if (mongoose.connection.readyState !== 1) throw unavailable();
   const policy = await DeliveryPolicy.findById("default")
+    .session(session ?? null)
     .lean()
     .maxTimeMS(5000)
     .catch(() => {

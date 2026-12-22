@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import mongoose from "mongoose";
@@ -11,7 +11,11 @@ import {
 import { HttpError, type FieldErrors } from "../errors/http-error.js";
 import { Product } from "../models/catalog.js";
 import { OrderRequest } from "../models/order-request.js";
+import { InventoryReservation } from "../models/inventory-reservation.js";
+import { InventoryMovement } from "../models/inventory-movement.js";
+import { DeliveryPolicy } from "../models/delivery-policy.js";
 import { currentDeliveryPolicy } from "./delivery.routes.js";
+import { env } from "../config/env.js";
 
 export const orderRouter = Router();
 const noMatch = () => new HttpError(404, "ORDER_NOT_FOUND", "Order request not found.");
@@ -33,7 +37,7 @@ orderRouter.use("/orders", (_request, response, next) => {
 
 const submissionLimit = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 30,
+  limit: env.NODE_ENV === "test" ? 1000 : 30,
   standardHeaders: "draft-8",
   legacyHeaders: false,
   handler: (_request, _response, next) =>
@@ -58,10 +62,11 @@ orderRouter.post("/orders", submissionLimit, async (request, response) => {
   const requestHash = createHash("sha256")
     .update(JSON.stringify({ ...payload, items: ordered }))
     .digest("hex");
-  const findExisting = () =>
+  const findExisting = (session?: mongoose.ClientSession) =>
     OrderRequest.findOne({ idempotencyKey })
+      .session(session ?? null)
       .select(
-        "reference status submittedAt currency subtotalPaisa deliveryFeePaisa deliveryPolicyRevision taxInclusive totalPaisa +requestHash",
+        "reference status submittedAt currency subtotalPaisa deliveryFeePaisa deliveryPolicyRevision taxInclusive totalPaisa items.name items.pricePaisa items.quantity +requestHash",
       )
       .lean()
       .maxTimeMS(5000);
@@ -84,13 +89,26 @@ orderRouter.post("/orders", submissionLimit, async (request, response) => {
         totalPaisa: order.totalPaisa,
         deliveryPolicyRevision: order.deliveryPolicyRevision ?? null,
         taxInclusive: order.taxInclusive ?? null,
+        items: order.items.map(({ name, pricePaisa, quantity }) => ({
+          name,
+          pricePaisa,
+          quantity,
+        })),
       },
     });
   }
 
+  const orderId = new mongoose.Types.ObjectId();
+  const reference = `SV-${randomBytes(16).toString("hex").toUpperCase()}`;
+  const lineOperations = new Map(
+    ordered.map(({ productId }) => [
+      productId,
+      { reservationId: new mongoose.Types.ObjectId(), mutationId: randomUUID() },
+    ]),
+  );
   try {
     // Wait for the unique index before accepting concurrent submissions on a fresh database.
-    await OrderRequest.init();
+    await Promise.all([OrderRequest.init(), InventoryReservation.init(), InventoryMovement.init()]);
     const existing = await findExisting();
     if (existing) {
       sendExisting(existing);
@@ -103,120 +121,233 @@ orderRouter.post("/orders", submissionLimit, async (request, response) => {
         "Review current delivery pricing before submitting.",
       );
     }
-    const policy = await currentDeliveryPolicy();
-    if (payload.delivery.country.trim().toLowerCase() !== "pakistan") {
-      throw new HttpError(
-        422,
-        "UNSUPPORTED_DELIVERY_COUNTRY",
-        "Delivery is available within Pakistan only.",
-        { "delivery.country": ["Choose Pakistan as the delivery country."] },
-      );
-    }
-    if (
-      parsed.data.expectedDeliveryFeePaisa !== policy.deliveryFeePaisa ||
-      parsed.data.expectedDeliveryPolicyRevision !== policy.revision
-    ) {
-      response
-        .status(409)
-        .json({
-          error: {
-            code: "DELIVERY_PRICE_CHANGED",
-            message: "Delivery charges changed. Review the updated total before submitting.",
-            requestId: request.id,
-            currentPricing: {
-              currency: policy.currency,
-              deliveryFeePaisa: policy.deliveryFeePaisa,
-              supportedCountry: policy.supportedCountry,
-              taxInclusive: policy.taxInclusive,
-              revision: policy.revision,
-            },
-          },
-        });
-      return;
-    }
-    const products = await Product.find({
-      _id: { $in: ordered.map(({ productId }) => productId) },
-      status: "active",
-    })
-      .select("name sku pricePaisa currency inventory images")
-      .lean()
-      .maxTimeMS(5000);
-    const byId = new Map(products.map((product) => [product._id.toHexString(), product]));
-    const snapshots = payload.items.map(({ productId, expectedPricePaisa, quantity }) => {
-      const product = byId.get(productId);
+    const outcome = await mongoose.connection.transaction(async (session) => {
+      const accepted = await findExisting(session);
+      if (accepted) return { existing: accepted, order: null };
+      const policy = await currentDeliveryPolicy(session);
+      if (payload.delivery.country.trim().toLowerCase() !== "pakistan") {
+        throw new HttpError(
+          422,
+          "UNSUPPORTED_DELIVERY_COUNTRY",
+          "Delivery is available within Pakistan only.",
+          { "delivery.country": ["Choose Pakistan as the delivery country."] },
+        );
+      }
       if (
-        !product ||
-        product.currency !== "PKR" ||
-        !product.inventory?.reconciledAt ||
-        !Number.isSafeInteger(product.inventory.physicalStock) ||
-        !Number.isSafeInteger(product.inventory.reservedStock) ||
-        (product.inventory.physicalStock ?? -1) < 0 ||
-        (product.inventory.reservedStock ?? -1) < 0 ||
-        (product.inventory.reservedStock ?? 0) > (product.inventory.physicalStock ?? 0) ||
-        (product.inventory.physicalStock ?? 0) - (product.inventory.reservedStock ?? 0) < quantity
+        parsed.data.expectedDeliveryFeePaisa !== policy.deliveryFeePaisa ||
+        parsed.data.expectedDeliveryPolicyRevision !== policy.revision
       ) {
         throw new HttpError(
           409,
-          "ITEM_UNAVAILABLE",
-          "One or more watches are no longer available in the selected quantity.",
+          "DELIVERY_PRICE_CHANGED",
+          "Delivery charges changed. Review the updated total before submitting.",
         );
       }
-      if (product.pricePaisa !== expectedPricePaisa) {
+      const products = await Product.find({
+        _id: { $in: ordered.map(({ productId }) => productId) },
+        status: "active",
+      })
+        .session(session)
+        .select("name sku pricePaisa currency inventory images")
+        .lean()
+        .maxTimeMS(5000);
+      const byId = new Map(products.map((product) => [product._id.toHexString(), product]));
+      const snapshots = payload.items.map(({ productId, expectedPricePaisa, quantity }) => {
+        const product = byId.get(productId);
+        if (
+          !product ||
+          product.currency !== "PKR" ||
+          !product.inventory?.reconciledAt ||
+          !Number.isSafeInteger(product.inventory.physicalStock) ||
+          !Number.isSafeInteger(product.inventory.reservedStock) ||
+          !Number.isSafeInteger(product.inventory.revision) ||
+          (product.inventory.physicalStock ?? -1) < 0 ||
+          (product.inventory.reservedStock ?? -1) < 0 ||
+          (product.inventory.reservedStock ?? 0) > (product.inventory.physicalStock ?? 0) ||
+          (product.inventory.physicalStock ?? 0) - (product.inventory.reservedStock ?? 0) < quantity
+        ) {
+          throw new HttpError(
+            409,
+            "ITEM_UNAVAILABLE",
+            "One or more watches are no longer available in the selected quantity.",
+          );
+        }
+        if (product.pricePaisa !== expectedPricePaisa) {
+          throw new HttpError(
+            409,
+            "PRICE_CHANGED",
+            "A price changed. Review your cart before submitting.",
+          );
+        }
+        const sorted = [...(product.images ?? [])].sort(
+          (a, b) => (a.position ?? 0) - (b.position ?? 0),
+        );
+        const image = sorted
+          .map((entry) => CatalogImageSchema.safeParse(entry))
+          .find((entry) => entry.success);
+        return {
+          productId,
+          quantity,
+          name: product.name,
+          sku: product.sku,
+          pricePaisa: product.pricePaisa,
+          imageUrl: image?.data.secureUrl,
+        };
+      });
+      const subtotal = snapshots.reduce(
+        (total, item) => total + BigInt(item.pricePaisa) * BigInt(item.quantity),
+        BigInt(0),
+      );
+      if (subtotal > BigInt(Number.MAX_SAFE_INTEGER)) {
+        throw new HttpError(
+          422,
+          "ORDER_TOTAL_LIMIT",
+          "The order is too large. Reduce the quantities and try again.",
+        );
+      }
+      const total = subtotal + BigInt(policy.deliveryFeePaisa);
+      if (total > BigInt(Number.MAX_SAFE_INTEGER)) {
+        throw new HttpError(
+          422,
+          "ORDER_TOTAL_LIMIT",
+          "The order is too large. Reduce the quantities and try again.",
+        );
+      }
+      const fenced = await DeliveryPolicy.updateOne(
+        { _id: "default", revision: policy.revision, deliveryFeePaisa: policy.deliveryFeePaisa },
+        { $set: { checkoutFence: idempotencyKey } },
+        { session },
+      );
+      if (fenced.matchedCount !== 1)
         throw new HttpError(
           409,
-          "PRICE_CHANGED",
-          "A price changed. Review your cart before submitting.",
+          "DELIVERY_PRICE_CHANGED",
+          "Delivery charges changed. Review the updated total before submitting.",
+        );
+      const now = new Date();
+      for (const item of snapshots) {
+        const product = byId.get(item.productId)!;
+        const current = product.inventory!;
+        const physical = current.physicalStock!;
+        const reserved = current.reservedStock!;
+        const revision = current.revision!;
+        const nextReserved = reserved + item.quantity;
+        const nextRevision = revision + 1;
+        if (!Number.isSafeInteger(nextReserved) || !Number.isSafeInteger(nextRevision))
+          throw new HttpError(422, "ORDER_TOTAL_LIMIT", "The requested quantity is too large.");
+        const active = await InventoryReservation.aggregate<{ quantity: number }>([
+          { $match: { productId: product._id, status: "active" } },
+          { $group: { _id: null, quantity: { $sum: "$quantity" } } },
+        ]).session(session);
+        if ((active[0]?.quantity ?? 0) !== reserved)
+          throw new HttpError(
+            409,
+            "INVENTORY_RECONCILIATION_REQUIRED",
+            "Stock allocations need staff review before this watch can be ordered.",
+          );
+        const changed = await Product.findOneAndUpdate(
+          {
+            _id: product._id,
+            status: "active",
+            pricePaisa: item.pricePaisa,
+            currency: "PKR",
+            "inventory.reconciledAt": { $exists: true },
+            "inventory.revision": revision,
+            "inventory.reservedStock": reserved,
+            $expr: {
+              $gte: [
+                { $subtract: ["$inventory.physicalStock", "$inventory.reservedStock"] },
+                item.quantity,
+              ],
+            },
+          },
+          {
+            $inc: { "inventory.reservedStock": item.quantity, "inventory.revision": 1, __v: 1 },
+            $set: { "inventory.lastAdjustmentAt": now },
+          },
+          { session, runValidators: true, returnDocument: "after" },
+        ).lean();
+        if (!changed)
+          throw new HttpError(
+            409,
+            "ITEM_UNAVAILABLE",
+            "One or more watches are no longer available in the selected quantity.",
+          );
+        const operation = lineOperations.get(item.productId)!;
+        await InventoryReservation.create(
+          [
+            {
+              _id: operation.reservationId,
+              orderId,
+              productId: product._id,
+              sku: item.sku,
+              quantity: item.quantity,
+              status: "active",
+              createdAt: now,
+              createdMutationId: operation.mutationId,
+            },
+          ],
+          { session },
+        );
+        await InventoryMovement.create(
+          [
+            {
+              productId: product._id,
+              sku: item.sku,
+              mutationId: operation.mutationId,
+              requestHash: createHash("sha256")
+                .update(`${idempotencyKey}:${item.productId}:reservation`)
+                .digest("hex"),
+              type: "reservation",
+              previousPhysical: physical,
+              physicalStock: physical,
+              previousReserved: reserved,
+              reservedStock: nextReserved,
+              delta: item.quantity,
+              reason: "Accepted order request",
+              actor: {
+                id: new mongoose.Types.ObjectId("000000000000000000000000"),
+                displayName: "Checkout",
+                source: "system",
+              },
+              at: now,
+              revision: nextRevision,
+              relatedReference: reference,
+              relatedReservationId: operation.reservationId,
+            },
+          ],
+          { session },
         );
       }
-      const sorted = [...(product.images ?? [])].sort(
-        (a, b) => (a.position ?? 0) - (b.position ?? 0),
+      const [order] = await OrderRequest.create(
+        [
+          {
+            _id: orderId,
+            reference,
+            idempotencyKey,
+            requestHash,
+            customer: payload.customer,
+            delivery: { ...payload.delivery, country: "Pakistan" },
+            customerNote: payload.customerNote,
+            items: snapshots,
+            subtotalPaisa: Number(subtotal),
+            deliveryFeePaisa: policy.deliveryFeePaisa,
+            deliveryPolicyRevision: policy.revision,
+            taxInclusive: policy.taxInclusive,
+            totalPaisa: Number(total),
+            currency: "PKR",
+            reservationManaged: true,
+          },
+        ],
+        { session },
       );
-      const image = sorted
-        .map((entry) => CatalogImageSchema.safeParse(entry))
-        .find((entry) => entry.success);
-      return {
-        productId,
-        quantity,
-        name: product.name,
-        sku: product.sku,
-        pricePaisa: product.pricePaisa,
-        imageUrl: image?.data.secureUrl,
-      };
+      return { existing: null, order: order! };
     });
-    const subtotal = snapshots.reduce(
-      (total, item) => total + BigInt(item.pricePaisa) * BigInt(item.quantity),
-      BigInt(0),
-    );
-    if (subtotal > BigInt(Number.MAX_SAFE_INTEGER)) {
-      throw new HttpError(
-        422,
-        "ORDER_TOTAL_LIMIT",
-        "The order is too large. Reduce the quantities and try again.",
-      );
+    if (outcome.existing) {
+      sendExisting(outcome.existing);
+      return;
     }
-    const total = subtotal + BigInt(policy.deliveryFeePaisa);
-    if (total > BigInt(Number.MAX_SAFE_INTEGER)) {
-      throw new HttpError(
-        422,
-        "ORDER_TOTAL_LIMIT",
-        "The order is too large. Reduce the quantities and try again.",
-      );
-    }
-    const order = await OrderRequest.create({
-      reference: `SV-${randomBytes(16).toString("hex").toUpperCase()}`,
-      idempotencyKey,
-      requestHash,
-      customer: payload.customer,
-      delivery: { ...payload.delivery, country: "Pakistan" },
-      customerNote: payload.customerNote,
-      items: snapshots,
-      subtotalPaisa: Number(subtotal),
-      deliveryFeePaisa: policy.deliveryFeePaisa,
-      deliveryPolicyRevision: policy.revision,
-      taxInclusive: policy.taxInclusive,
-      totalPaisa: Number(total),
-      currency: "PKR",
-    });
+    const order = outcome.order!;
     response.status(201).json({
       data: {
         reference: order.reference,
@@ -228,17 +359,49 @@ orderRouter.post("/orders", submissionLimit, async (request, response) => {
         totalPaisa: order.totalPaisa,
         deliveryPolicyRevision: order.deliveryPolicyRevision,
         taxInclusive: order.taxInclusive,
+        items: order.items.map(({ name, pricePaisa, quantity }) => ({
+          name,
+          pricePaisa,
+          quantity,
+        })),
       },
     });
   } catch (error) {
-    if (error instanceof HttpError) throw error;
-    if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       const existing = await findExisting().catch(() => null);
       if (existing) {
         sendExisting(existing);
         return;
       }
+      const uncertain =
+        (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) ||
+        (typeof error === "object" &&
+          error !== null &&
+          "hasErrorLabel" in error &&
+          typeof error.hasErrorLabel === "function" &&
+          error.hasErrorLabel("UnknownTransactionCommitResult"));
+      if (attempt < 2 && uncertain) await new Promise((resolve) => setTimeout(resolve, 100));
+      else break;
     }
+    if (error instanceof HttpError && error.code === "DELIVERY_PRICE_CHANGED") {
+      const policy = await currentDeliveryPolicy();
+      response.status(409).json({
+        error: {
+          code: error.code,
+          message: error.message,
+          requestId: request.id,
+          currentPricing: {
+            currency: policy.currency,
+            deliveryFeePaisa: policy.deliveryFeePaisa,
+            supportedCountry: policy.supportedCountry,
+            taxInclusive: policy.taxInclusive,
+            revision: policy.revision,
+          },
+        },
+      });
+      return;
+    }
+    if (error instanceof HttpError) throw error;
     // Return a bounded error without serializing potentially sensitive database details.
     throw new HttpError(
       503,
@@ -254,7 +417,7 @@ orderRouter.get("/orders/confirmation/:reference", async (request, response) => 
   checkDatabase();
   const order = await OrderRequest.findOne({ reference: parsed.data })
     .select(
-      "reference status submittedAt currency subtotalPaisa deliveryFeePaisa deliveryPolicyRevision taxInclusive totalPaisa items.name items.pricePaisa items.quantity -_id",
+      "reference status submittedAt reservationManaged currency subtotalPaisa deliveryFeePaisa deliveryPolicyRevision taxInclusive totalPaisa items.name items.pricePaisa items.quantity -_id",
     )
     .lean()
     .maxTimeMS(5000)
@@ -270,6 +433,7 @@ orderRouter.get("/orders/confirmation/:reference", async (request, response) => 
   response.json({
     data: {
       reference,
+      reservationManaged: order.reservationManaged === true,
       status,
       submittedAt,
       currency,
