@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import { z } from "zod";
 import { CatalogImageSchema } from "@sevenco/shared";
+import type { DeliveryQuote } from "@sevenco/shared";
 import type { CartLine } from "../../lib/cart-handoff";
 
 export const listingSchema = z.object({
@@ -20,6 +21,7 @@ export type CartState = {
   lines: CartLine[];
   storage: "loading" | "ready" | "blocked" | "invalid";
   listings: Record<string, Listing> | undefined;
+  deliveryPricing: { state: "loading" | "error" } | { state: "ready"; quote: DeliveryQuote };
   refresh: () => void;
   openDrawer: (opener?: HTMLElement | null, announcement?: string) => void;
   closeDrawer: () => void;

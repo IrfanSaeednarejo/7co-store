@@ -174,7 +174,7 @@ export function CartContents({
   inDrawer?: boolean;
   afterRemove: () => void;
 }) {
-  const { lines, storage, listings, refresh, closeDrawer } = useCart();
+  const { lines, storage, listings, deliveryPricing, refresh, closeDrawer } = useCart();
   const [resetError, setResetError] = useState(false);
   if (storage === "loading")
     return (
@@ -282,13 +282,43 @@ export function CartContents({
             Subtotal reflects current prices. Review the price changes above.
           </p>
         )}
+        <div className="mt-3 flex justify-between gap-3 text-sm">
+          <span>Delivery within Pakistan</span>
+          <span>
+            {deliveryPricing.state === "ready" ? (
+              deliveryPricing.quote.deliveryFeePaisa === 0 ? (
+                "Free"
+              ) : (
+                <Price paisa={deliveryPricing.quote.deliveryFeePaisa} />
+              )
+            ) : (
+              "—"
+            )}
+          </span>
+        </div>
+        {listings &&
+          excluded === 0 &&
+          !priceChanged &&
+          deliveryPricing.state === "ready" &&
+          subtotal + BigInt(deliveryPricing.quote.deliveryFeePaisa) <=
+            BigInt(Number.MAX_SAFE_INTEGER) && (
+            <div className="mt-3 flex justify-between gap-3 border-t border-interactive pt-3 font-semibold">
+              <span>Estimated order total</span>
+              <Price paisa={subtotal + BigInt(deliveryPricing.quote.deliveryFeePaisa)} />
+            </div>
+          )}
+        {deliveryPricing.state === "error" && (
+          <p role="alert" className="mt-3 text-sm text-error">
+            Delivery pricing is unavailable. Refresh to try again.
+          </p>
+        )}
         <div className="mt-4 flex flex-wrap gap-2">
           {inDrawer && (
             <Link href="/cart" className={primaryLink} onClick={closeDrawer}>
               View cart
             </Link>
           )}
-          {listings && excluded === 0 && !priceChanged && (
+          {listings && excluded === 0 && !priceChanged && deliveryPricing.state === "ready" && (
             <Link href="/checkout" className={primaryLink} onClick={closeDrawer}>
               Continue to checkout
             </Link>

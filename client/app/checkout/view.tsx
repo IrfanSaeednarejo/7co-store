@@ -9,6 +9,7 @@ import {
   OrderContactSchema,
   OrderCreatedResponseSchema,
   OrderDeliverySchema,
+  type DeliveryQuote,
 } from "@sevenco/shared";
 import { useCart } from "../../components/cart/cart-context";
 import { actionClass, Button, Container, Price, StatusPanel } from "../../components/ui/primitives";
@@ -91,7 +92,7 @@ const conflictCodes = new Set(["ITEM_UNAVAILABLE", "PRICE_CHANGED"]);
 
 export function Checkout() {
   const router = useRouter();
-  const { lines, storage, listings, refresh } = useCart();
+  const { lines, storage, listings, deliveryPricing, refresh } = useCart();
   const attempt = useRef<Attempt>(undefined);
   const locked = useRef(false);
   const completed = useRef(false);
@@ -104,6 +105,12 @@ export function Checkout() {
   const [failure, setFailure] = useState("");
   const [priorAttempt, setPriorAttempt] = useState(false);
   const [needsCart, setNeedsCart] = useState(false);
+  const [changedQuote, setChangedQuote] = useState<DeliveryQuote>();
+  const [acknowledgedQuote, setAcknowledgedQuote] = useState<DeliveryQuote>();
+  const quote =
+    changedQuote ??
+    acknowledgedQuote ??
+    (deliveryPricing.state === "ready" ? deliveryPricing.quote : undefined);
 
   useEffect(() => {
     if (storage === "ready" && !lines.length && !pending && !completed.current)
@@ -159,6 +166,8 @@ export function Checkout() {
       !listings ||
       invalidCart ||
       needsCart ||
+      changedQuote ||
+      !quote ||
       !lines.length ||
       lines.length > 50
     )
@@ -182,14 +191,19 @@ export function Checkout() {
     );
     let active: Attempt;
     try {
-      active = getAttempt(cart, attempt.current);
+      active = getAttempt(cart, quote, attempt.current);
     } catch {
       setFailure("A secure connection is needed to submit your order request.");
       focusFailure({});
       return;
     }
     attempt.current = active;
-    const parsed = CreateOrderRequestSchema.safeParse({ ...values, idempotencyKey: active.key });
+    const parsed = CreateOrderRequestSchema.safeParse({
+      ...values,
+      idempotencyKey: active.key,
+      expectedDeliveryFeePaisa: active.deliveryFeePaisa,
+      expectedDeliveryPolicyRevision: active.deliveryPolicyRevision,
+    });
     if (!parsed.success) {
       const fields = Object.fromEntries(
         parsed.error.issues.map((issue) => [issue.path.join("."), issue.message]),
@@ -224,6 +238,13 @@ export function Checkout() {
         return;
       }
       const { error } = ApiErrorSchema.parse(result);
+      if (error.code === "DELIVERY_PRICE_CHANGED" && error.currentPricing) {
+        setChangedQuote(error.currentPricing);
+        setFailure(error.message);
+        refresh();
+        focusFailure({});
+        return;
+      }
       const fields = Object.fromEntries(
         Object.entries(error.fieldErrors ?? {}).map(([name, messages]) => [
           name,
@@ -335,9 +356,13 @@ export function Checkout() {
                     error={errors[`customer.${key}`]}
                     onBlur={(event) => {
                       const parsed = OrderContactSchema.shape[key].safeParse(event.target.value);
-                      updateField(
-                        `customer.${key}`,
-                        parsed.success ? "" : (parsed.error.issues[0]?.message ?? ""),
+                      window.setTimeout(
+                        () =>
+                          updateField(
+                            `customer.${key}`,
+                            parsed.success ? "" : (parsed.error.issues[0]?.message ?? ""),
+                          ),
+                        0,
                       );
                     }}
                   />
@@ -345,23 +370,45 @@ export function Checkout() {
               </fieldset>
               <fieldset disabled={pending} className="space-y-4">
                 <legend className="mb-3 text-lg font-semibold">Delivery address</legend>
-                {deliveryFields.map(({ key, label, limit, ...props }) => (
-                  <TextField
-                    key={key}
-                    {...props}
-                    label={label}
-                    name={`delivery.${key}`}
-                    maxLength={limit}
-                    error={errors[`delivery.${key}`]}
-                    onBlur={(event) => {
-                      const parsed = OrderDeliverySchema.shape[key].safeParse(event.target.value);
-                      updateField(
-                        `delivery.${key}`,
-                        parsed.success ? "" : (parsed.error.issues[0]?.message ?? ""),
-                      );
-                    }}
-                  />
-                ))}
+                {deliveryFields
+                  .filter(({ key }) => key !== "country")
+                  .map(({ key, label, limit, ...props }) => (
+                    <TextField
+                      key={key}
+                      {...props}
+                      label={label}
+                      name={`delivery.${key}`}
+                      maxLength={limit}
+                      error={errors[`delivery.${key}`]}
+                      onBlur={(event) => {
+                        const parsed = OrderDeliverySchema.shape[key].safeParse(event.target.value);
+                        window.setTimeout(
+                          () =>
+                            updateField(
+                              `delivery.${key}`,
+                              parsed.success ? "" : (parsed.error.issues[0]?.message ?? ""),
+                            ),
+                          0,
+                        );
+                      }}
+                    />
+                  ))}
+                <div>
+                  <label htmlFor="delivery-country" className="block text-sm font-medium">
+                    Country
+                  </label>
+                  <select
+                    id="delivery-country"
+                    name="delivery.country"
+                    defaultValue="Pakistan"
+                    className="mt-1 min-h-11 w-full rounded-control border border-muted bg-surface px-3 text-primary"
+                  >
+                    <option value="Pakistan">Pakistan</option>
+                  </select>
+                  <p className="mt-1 text-sm text-secondary">
+                    Delivery is available within Pakistan only.
+                  </p>
+                </div>
               </fieldset>
               <div className="space-y-2">
                 <label htmlFor={noteId} className="block text-sm font-medium">
@@ -415,9 +462,63 @@ export function Checkout() {
                 <span>Merchandise subtotal</span>
                 {listings && !invalidCart ? <Price paisa={subtotal} /> : "—"}
               </div>
-              <p className="mb-4 text-sm text-secondary">
-                Delivery charges and any taxes will be confirmed by staff.
-              </p>
+              {quote ? (
+                <>
+                  <div className="mb-2 flex justify-between gap-3">
+                    <span>Delivery within Pakistan</span>
+                    <span>
+                      {quote.deliveryFeePaisa === 0 ? (
+                        "Free"
+                      ) : (
+                        <Price paisa={quote.deliveryFeePaisa} />
+                      )}
+                    </span>
+                  </div>
+                  <p className="mb-3 text-sm text-secondary">
+                    Product prices include tax. No separate tax is added.
+                  </p>
+                  {listings &&
+                    !invalidCart &&
+                    subtotal + BigInt(quote.deliveryFeePaisa) <=
+                      BigInt(Number.MAX_SAFE_INTEGER) && (
+                      <div className="mb-4 flex justify-between gap-3 border-t border-interactive pt-3 font-semibold">
+                        <span>Order total</span>
+                        <Price paisa={subtotal + BigInt(quote.deliveryFeePaisa)} />
+                      </div>
+                    )}
+                </>
+              ) : (
+                <div className="mb-4">
+                  <StatusPanel title="Delivery pricing is unavailable" error>
+                    <Button type="button" variant="secondary" onClick={refresh}>
+                      Retry pricing
+                    </Button>
+                  </StatusPanel>
+                </div>
+              )}
+              {changedQuote && (
+                <div className="mb-4">
+                  <StatusPanel title="Delivery charge changed" error>
+                    <p className="mb-2">
+                      New delivery charge: <Price paisa={changedQuote.deliveryFeePaisa} />. Review
+                      the updated total before submitting.
+                    </p>
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        forgetAttempt();
+                        attempt.current = undefined;
+                        setAcknowledgedQuote(changedQuote);
+                        setChangedQuote(undefined);
+                        setFailure("");
+                      }}
+                    >
+                      Accept updated delivery charge
+                    </Button>
+                  </StatusPanel>
+                </div>
+              )}
               {(invalidCart || lines.length > 50) && (
                 <div className="mb-4">
                   <StatusPanel
@@ -437,7 +538,14 @@ export function Checkout() {
               <Button
                 type="submit"
                 pending={pending}
-                disabled={!listings || invalidCart || needsCart || lines.length > 50}
+                disabled={
+                  !listings ||
+                  invalidCart ||
+                  needsCart ||
+                  !quote ||
+                  !!changedQuote ||
+                  lines.length > 50
+                }
                 className="w-full"
               >
                 {pending ? "Submitting request…" : "Submit order request"}

@@ -1,5 +1,5 @@
 import { relayOrder } from "../../../lib/order-data";
-import { CreateOrderRequestSchema } from "@sevenco/shared";
+import { CreateOrderRequestSchema, LegacyCreateOrderRequestSchema } from "@sevenco/shared";
 
 const headers = { "Cache-Control": "no-store" };
 
@@ -39,7 +39,8 @@ export async function POST(request: Request) {
     return failure(400, "INVALID_JSON", "Enter your order details.");
   }
   const validated = CreateOrderRequestSchema.safeParse(input);
-  if (!validated.success) {
+  const legacy = validated.success ? null : LegacyCreateOrderRequestSchema.safeParse(input);
+  if (!validated.success && !legacy?.success) {
     const fieldErrors: Record<string, string[]> = {};
     for (const issue of validated.error.issues) {
       (fieldErrors[issue.path.join(".") || "_form"] ??= []).push(issue.message);
@@ -57,7 +58,7 @@ export async function POST(request: Request) {
     );
   }
   try {
-    const result = await relayOrder(JSON.stringify(validated.data));
+    const result = await relayOrder(JSON.stringify(validated.success ? validated.data : legacy!.data));
     return Response.json(result.body, {
       status: result.status,
       headers: {

@@ -63,8 +63,9 @@ export default async function ConfirmationPage({
                 </ul>
                 <p className="mt-3 flex flex-wrap justify-between gap-2 border-t border-interactive pt-4 font-semibold">
                   <span>Merchandise subtotal</span>
-                  <Price paisa={result.order.totalPaisa} />
+                  <Price paisa={result.order.subtotalPaisa} />
                 </p>
+                {result.order.deliveryFeePaisa === null ? <p className="mt-2 text-sm text-secondary">Delivery charges were not recorded for this historical request.</p> : <><p className="mt-2 flex justify-between gap-2"><span>Delivery</span><span>{result.order.deliveryFeePaisa === 0 ? "Free" : <Price paisa={result.order.deliveryFeePaisa} />}</span></p><p className="mt-2 flex justify-between gap-2 font-semibold"><span>Order total</span><Price paisa={result.order.totalPaisa} /></p>{result.order.taxInclusive && <p className="mt-2 text-sm text-secondary">Product prices include tax; no separate tax was added.</p>}</>}
               </section>
             </>
           )}

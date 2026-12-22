@@ -132,8 +132,9 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             </ul>
             <p className="mt-3 flex flex-wrap justify-between gap-2 border-t border-interactive pt-4 font-semibold">
               <span>Merchandise subtotal</span>
-              <Price paisa={order.totalPaisa} />
+              <Price paisa={order.subtotalPaisa} />
             </p>
+            {order.deliveryFeePaisa === null ? <p className="mt-2 text-sm text-secondary">Delivery charges were not recorded for this historical request.</p> : <><p className="mt-2 flex justify-between gap-2"><span>Delivery charges</span><span>{order.deliveryFeePaisa === 0 ? "Free" : <Price paisa={order.deliveryFeePaisa} />}</span></p><p className="mt-2 flex justify-between gap-2 font-semibold"><span>Accepted order total</span><Price paisa={order.totalPaisa} /></p><p className="mt-2 text-sm text-secondary">{order.currency} · {order.taxInclusive ? "Product prices include tax" : "Tax treatment not recorded"} · Delivery policy revision {order.deliveryPolicyRevision ?? "not recorded"}</p></>}
           </section>
         </div>
         <div className="min-w-0 space-y-6">

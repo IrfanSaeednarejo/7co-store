@@ -158,6 +158,7 @@ export function AdminWorkspace({
                     </Link>
                   );
                 })}
+                <Link href="/admin/settings/delivery" aria-current={pathname.startsWith("/admin/settings") ? "page" : undefined} className="inline-flex min-h-11 items-center text-sm aria-[current=page]:text-accent hover:underline">Delivery settings</Link>
               </nav>
               <div className="flex min-w-0 flex-wrap items-center gap-3">
                 <span className="min-w-0 text-sm text-secondary [overflow-wrap:anywhere]">

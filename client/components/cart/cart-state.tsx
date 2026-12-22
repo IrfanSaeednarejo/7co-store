@@ -6,6 +6,7 @@ import { parseCart, readCartSnapshot, subscribeToCart } from "../../lib/cart-han
 import { Button } from "../ui/primitives";
 import { CartContents } from "./cart-contents";
 import { CartContext, listingSchema, useCart, type CartState, type Listing } from "./cart-context";
+import { PublicDeliveryQuoteResponseSchema, type DeliveryQuote } from "@sevenco/shared";
 
 function readLines(snapshot: string | null | undefined): Pick<CartState, "lines" | "storage"> {
   if (snapshot === undefined) return { lines: [], storage: "loading" };
@@ -37,12 +38,29 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [announcement, setAnnouncement] = useState("");
   const [revision, setRevision] = useState(0);
   const [result, setResult] = useState<{ key: string; listings: Record<string, Listing> }>();
+  const [pricingResult, setPricingResult] = useState<{ revision: number; quote?: DeliveryQuote }>();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLElement | null>(null);
   const drawerHeading = useRef<HTMLHeadingElement>(null);
   const productKey = JSON.stringify(lines.map(({ productId, slug }) => [productId, slug]));
   const key = `${pathname === "/checkout" ? "checkout" : "cart"}:${revision}:${productKey}`;
   const visible = drawerOpen || pathname === "/cart" || pathname === "/checkout";
+
+  useEffect(() => {
+    if (!visible || !lines.length) return;
+    const controller = new AbortController();
+    void (async () => {
+      try {
+        const response = await fetch("/api/delivery-pricing", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error("Delivery pricing unavailable");
+        const quote = PublicDeliveryQuoteResponseSchema.parse(await response.json()).data;
+        if (!controller.signal.aborted) setPricingResult({ revision, quote });
+      } catch {
+        if (!controller.signal.aborted) setPricingResult({ revision });
+      }
+    })();
+    return () => controller.abort();
+  }, [visible, revision, lines.length]);
 
   useEffect(() => {
     if (!visible || productKey === "[]") return;
@@ -94,6 +112,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         lines,
         storage,
         listings: result?.key === key ? result.listings : undefined,
+        deliveryPricing: pricingResult?.revision !== revision ? { state: "loading" } : pricingResult.quote ? { state: "ready", quote: pricingResult.quote } : { state: "error" },
         refresh: () => setRevision((previous) => previous + 1),
         openDrawer,
         closeDrawer,
