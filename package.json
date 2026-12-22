@@ -13,7 +13,8 @@
     "lint": "eslint .",
     "typecheck": "npm run build --workspace=@sevenco/shared && npm run typecheck --workspace=@sevenco/server && npm run typecheck --workspace=@sevenco/client",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test:inventory": "node scripts/inventory-integration.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

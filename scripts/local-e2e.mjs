@@ -115,6 +115,7 @@ try {
   const { Brand, Category, Product } = await import("../server/dist/models/catalog.js");
   const { CatalogAsset } = await import("../server/dist/models/catalog-asset.js");
   const { OrderRequest } = await import("../server/dist/models/order-request.js");
+  const { InventoryMovement } = await import("../server/dist/models/inventory-movement.js");
   const { hashPassword } = await import("../server/dist/auth/password.js");
   await Promise.all(
     [
@@ -126,6 +127,7 @@ try {
       Product,
       CatalogAsset,
       OrderRequest,
+      InventoryMovement,
     ].map((model) => model.init()),
   );
   await AdminUser.create({
@@ -138,6 +140,20 @@ try {
     const server = app.listen(0, "127.0.0.1", () => resolve(server));
   });
   const apiBase = `http://127.0.0.1:${api.address().port}/api/v1`;
+  // Next embeds NEXT_PUBLIC_* at build time; use this isolated API for the browser build.
+  stage = "Building isolated browser client";
+  const built = spawn(
+    "cmd.exe",
+    ["/d", "/s", "/c", "npm.cmd run build --workspace=@sevenco/client"],
+    {
+      cwd: new URL("..", import.meta.url).pathname.replace(/^\//, ""),
+      env: { ...process.env, NEXT_PUBLIC_API_BASE_URL: apiBase },
+      stdio: "inherit",
+      windowsHide: true,
+    },
+  );
+  const buildCode = await new Promise((resolve) => built.on("exit", resolve));
+  assert.equal(buildCode, 0, "Isolated browser client build failed");
   next = spawn(
     process.execPath,
     ["../node_modules/next/dist/bin/next", "start", "-H", "127.0.0.1", "-p", String(webPort)],
@@ -183,7 +199,16 @@ try {
   await admin.goto(web + "/admin/products");
   assert.equal(new URL(admin.url()).pathname, "/admin/login");
   await signIn(admin);
-  await admin.waitForURL("**/admin/products");
+  try {
+    await admin.waitForURL("**/admin/products");
+  } catch (error) {
+    console.error(
+      "Login navigation:",
+      admin.url(),
+      (await admin.locator("main").innerText()).slice(0, 600),
+    );
+    throw error;
+  }
   for (const [kind, singular, name] of [
     ["brands", "brand", "Review Brand"],
     ["categories", "category", "Mechanical"],
@@ -241,6 +266,41 @@ try {
   const product = await Product.findOne({ sku: "E2E-001" }).lean();
   assert.equal(product.status, "active");
   assert.equal(product.pricePaisa, 3450025);
+  await admin.getByRole("link", { name: "View inventory" }).click();
+  await admin.getByLabel("Verified physical units").fill("10");
+  await admin.getByLabel("Reason").fill("Counted synthetic opening stock");
+  await admin.getByRole("button", { name: "Confirm opening balance" }).click();
+  await admin.getByText("Inventory saved and movement recorded.").waitFor();
+  assert.equal((await Product.findById(product._id).lean()).inventory.physicalStock, 10);
+  await admin.getByLabel("Adjustment amount (positive or negative)").fill("5");
+  await admin.getByLabel("Reason").fill("Synthetic restock");
+  await admin.getByRole("button", { name: "Apply adjustment" }).click();
+  await admin.getByText("Inventory saved and movement recorded.").waitFor();
+  assert.equal((await Product.findById(product._id).lean()).inventory.physicalStock, 15);
+  assert.equal(await InventoryMovement.countDocuments({ productId: product._id }), 2);
+  await admin.setViewportSize({ width: 390, height: 940 });
+  await admin.emulateMedia({ reducedMotion: "reduce" });
+  await admin.goto(web + "/admin/inventory");
+  await admin.getByRole("heading", { name: "Inventory", exact: true }).waitFor();
+  assert(await admin.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await admin.getByLabel("Status").focus();
+  await admin.keyboard.press("Home");
+  await admin.keyboard.press("ArrowDown");
+  await admin.keyboard.press("ArrowDown");
+  assert.equal(await admin.getByLabel("Status").inputValue(), "in-stock");
+  await admin.getByRole("button", { name: "Apply" }).focus();
+  await admin.keyboard.press("Enter");
+  try {
+    await admin.getByRole("link", { name: "View / adjust" }).first().waitFor();
+  } catch (error) {
+    console.error(
+      "Inventory filter:",
+      admin.url(),
+      (await admin.locator("main").innerText()).slice(0, 800),
+    );
+    throw error;
+  }
+  await admin.setViewportSize({ width: 1440, height: 940 });
   console.log("Staff taxonomy, signed upload fixture, image verification and publishing passed.");
 
   for (const width of [1440, 390]) {
