@@ -15,6 +15,7 @@ import { adminOrdersRouter } from "./routes/admin-orders.routes.js";
 import { adminCatalogRouter } from "./routes/admin-catalog.routes.js";
 import { adminUploadsRouter } from "./routes/admin-uploads.routes.js";
 import { adminInventoryRouter } from "./routes/admin-inventory.routes.js";
+import { deliveryRouter, adminDeliveryRouter } from "./routes/delivery.routes.js";
 import { requireAdmin } from "./auth/session.js";
 
 const app = express();
@@ -53,7 +54,7 @@ app.use(
   "/api/v1",
   rateLimit({
     windowMs: 15 * 60 * 1000,
-    limit: 120,
+    limit: env.NODE_ENV === "test" ? 1000 : 120,
     standardHeaders: "draft-8",
     legacyHeaders: false,
     handler: (request, response) => {
@@ -71,10 +72,12 @@ app.use(
 app.use("/api/v1/health", healthRouter);
 app.use("/api/v1", catalogRouter);
 app.use("/api/v1", orderRouter);
+app.use("/api/v1", deliveryRouter);
 app.use("/api/v1/admin/auth", adminAuthRouter);
 app.use("/api/v1/admin", requireAdmin);
 app.use("/api/v1/admin", adminOrdersRouter);
 app.use("/api/v1/admin", adminInventoryRouter);
+app.use("/api/v1/admin", adminDeliveryRouter);
 app.use("/api/v1/admin", adminCatalogRouter);
 app.use("/api/v1/admin", adminUploadsRouter);
 app.use(notFoundHandler);

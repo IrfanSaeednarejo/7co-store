@@ -5,11 +5,13 @@ import mongoose from "mongoose";
 import {
   CatalogImageSchema,
   CreateOrderRequestSchema,
+  LegacyCreateOrderRequestSchema,
   OrderReferenceSchema,
 } from "@sevenco/shared";
 import { HttpError, type FieldErrors } from "../errors/http-error.js";
 import { Product } from "../models/catalog.js";
 import { OrderRequest } from "../models/order-request.js";
+import { currentDeliveryPolicy } from "./delivery.routes.js";
 
 export const orderRouter = Router();
 const noMatch = () => new HttpError(404, "ORDER_NOT_FOUND", "Order request not found.");
@@ -40,7 +42,8 @@ const submissionLimit = rateLimit({
 
 orderRouter.post("/orders", submissionLimit, async (request, response) => {
   const parsed = CreateOrderRequestSchema.safeParse(request.body);
-  if (!parsed.success) {
+  const legacy = parsed.success ? null : LegacyCreateOrderRequestSchema.safeParse(request.body);
+  if (!parsed.success && !legacy?.success) {
     const fields: FieldErrors = {};
     for (const issue of parsed.error.issues) {
       (fields[issue.path.join(".") || "_form"] ??= []).push(issue.message);
@@ -48,14 +51,18 @@ orderRouter.post("/orders", submissionLimit, async (request, response) => {
     throw new HttpError(422, "INVALID_ORDER", "Check your order details.", fields);
   }
   checkDatabase();
-  const { idempotencyKey, ...payload } = parsed.data;
+  const submission = parsed.success ? parsed.data : legacy?.success ? legacy.data : null;
+  if (!submission) throw new HttpError(422, "INVALID_ORDER", "Check your order details.");
+  const { idempotencyKey, ...payload } = submission;
   const ordered = [...payload.items].sort((a, b) => a.productId.localeCompare(b.productId));
   const requestHash = createHash("sha256")
     .update(JSON.stringify({ ...payload, items: ordered }))
     .digest("hex");
   const findExisting = () =>
     OrderRequest.findOne({ idempotencyKey })
-      .select("reference status submittedAt +requestHash")
+      .select(
+        "reference status submittedAt currency subtotalPaisa deliveryFeePaisa deliveryPolicyRevision taxInclusive totalPaisa +requestHash",
+      )
       .lean()
       .maxTimeMS(5000);
   function sendExisting(order: NonNullable<Awaited<ReturnType<typeof findExisting>>>) {
@@ -67,7 +74,17 @@ orderRouter.post("/orders", submissionLimit, async (request, response) => {
       );
     }
     response.status(200).json({
-      data: { reference: order.reference, status: order.status, submittedAt: order.submittedAt },
+      data: {
+        reference: order.reference,
+        status: order.status,
+        submittedAt: order.submittedAt,
+        currency: order.currency,
+        subtotalPaisa: order.subtotalPaisa ?? order.totalPaisa,
+        deliveryFeePaisa: order.deliveryFeePaisa ?? null,
+        totalPaisa: order.totalPaisa,
+        deliveryPolicyRevision: order.deliveryPolicyRevision ?? null,
+        taxInclusive: order.taxInclusive ?? null,
+      },
     });
   }
 
@@ -77,6 +94,44 @@ orderRouter.post("/orders", submissionLimit, async (request, response) => {
     const existing = await findExisting();
     if (existing) {
       sendExisting(existing);
+      return;
+    }
+    if (!parsed.success) {
+      throw new HttpError(
+        409,
+        "PRICING_ACK_REQUIRED",
+        "Review current delivery pricing before submitting.",
+      );
+    }
+    const policy = await currentDeliveryPolicy();
+    if (payload.delivery.country.trim().toLowerCase() !== "pakistan") {
+      throw new HttpError(
+        422,
+        "UNSUPPORTED_DELIVERY_COUNTRY",
+        "Delivery is available within Pakistan only.",
+        { "delivery.country": ["Choose Pakistan as the delivery country."] },
+      );
+    }
+    if (
+      parsed.data.expectedDeliveryFeePaisa !== policy.deliveryFeePaisa ||
+      parsed.data.expectedDeliveryPolicyRevision !== policy.revision
+    ) {
+      response
+        .status(409)
+        .json({
+          error: {
+            code: "DELIVERY_PRICE_CHANGED",
+            message: "Delivery charges changed. Review the updated total before submitting.",
+            requestId: request.id,
+            currentPricing: {
+              currency: policy.currency,
+              deliveryFeePaisa: policy.deliveryFeePaisa,
+              supportedCountry: policy.supportedCountry,
+              taxInclusive: policy.taxInclusive,
+              revision: policy.revision,
+            },
+          },
+        });
       return;
     }
     const products = await Product.find({
@@ -139,20 +194,41 @@ orderRouter.post("/orders", submissionLimit, async (request, response) => {
         "The order is too large. Reduce the quantities and try again.",
       );
     }
+    const total = subtotal + BigInt(policy.deliveryFeePaisa);
+    if (total > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new HttpError(
+        422,
+        "ORDER_TOTAL_LIMIT",
+        "The order is too large. Reduce the quantities and try again.",
+      );
+    }
     const order = await OrderRequest.create({
       reference: `SV-${randomBytes(16).toString("hex").toUpperCase()}`,
       idempotencyKey,
       requestHash,
       customer: payload.customer,
-      delivery: payload.delivery,
+      delivery: { ...payload.delivery, country: "Pakistan" },
       customerNote: payload.customerNote,
       items: snapshots,
       subtotalPaisa: Number(subtotal),
-      totalPaisa: Number(subtotal),
+      deliveryFeePaisa: policy.deliveryFeePaisa,
+      deliveryPolicyRevision: policy.revision,
+      taxInclusive: policy.taxInclusive,
+      totalPaisa: Number(total),
       currency: "PKR",
     });
     response.status(201).json({
-      data: { reference: order.reference, status: order.status, submittedAt: order.submittedAt },
+      data: {
+        reference: order.reference,
+        status: order.status,
+        submittedAt: order.submittedAt,
+        currency: order.currency,
+        subtotalPaisa: order.subtotalPaisa,
+        deliveryFeePaisa: order.deliveryFeePaisa,
+        totalPaisa: order.totalPaisa,
+        deliveryPolicyRevision: order.deliveryPolicyRevision,
+        taxInclusive: order.taxInclusive,
+      },
     });
   } catch (error) {
     if (error instanceof HttpError) throw error;
@@ -178,7 +254,7 @@ orderRouter.get("/orders/confirmation/:reference", async (request, response) => 
   checkDatabase();
   const order = await OrderRequest.findOne({ reference: parsed.data })
     .select(
-      "reference status submittedAt currency totalPaisa items.name items.pricePaisa items.quantity -_id",
+      "reference status submittedAt currency subtotalPaisa deliveryFeePaisa deliveryPolicyRevision taxInclusive totalPaisa items.name items.pricePaisa items.quantity -_id",
     )
     .lean()
     .maxTimeMS(5000)
@@ -198,6 +274,10 @@ orderRouter.get("/orders/confirmation/:reference", async (request, response) => 
       submittedAt,
       currency,
       totalPaisa,
+      subtotalPaisa: order.subtotalPaisa ?? totalPaisa,
+      deliveryFeePaisa: order.deliveryFeePaisa ?? null,
+      deliveryPolicyRevision: order.deliveryPolicyRevision ?? null,
+      taxInclusive: order.taxInclusive ?? null,
       items: items.map(({ name, pricePaisa, quantity }) => ({ name, pricePaisa, quantity })),
     },
   });

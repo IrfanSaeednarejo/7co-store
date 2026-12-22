@@ -23,7 +23,7 @@ const conflict = () =>
     "The order changed. Review the current status and try again.",
   );
 const detailFields =
-  "reference status submittedAt currency totalPaisa items +customer +delivery +customerNote +staffNotes +statusHistory";
+  "reference status submittedAt currency subtotalPaisa deliveryFeePaisa deliveryPolicyRevision taxInclusive totalPaisa items +customer +delivery +customerNote +staffNotes +statusHistory";
 
 function validate<S extends z.ZodType>(schema: S, value: unknown, status = 422): z.output<S> {
   const result = schema.safeParse(value);
@@ -72,6 +72,10 @@ function summary(
 function toDetails(doc: OrderDetails) {
   return {
     ...summary(doc),
+    subtotalPaisa: doc.subtotalPaisa ?? doc.totalPaisa,
+    deliveryFeePaisa: doc.deliveryFeePaisa ?? null,
+    deliveryPolicyRevision: doc.deliveryPolicyRevision ?? null,
+    taxInclusive: doc.taxInclusive ?? null,
     customer: doc.customer,
     delivery: doc.delivery,
     customerNote: doc.customerNote,
