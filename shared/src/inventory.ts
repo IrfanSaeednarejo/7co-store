@@ -141,6 +141,9 @@ export const InventorySummaryResponseSchema = z.object({
 export const ReconciliationResponseSchema = z.object({ data: z.object({
   awaitingOpening: z.object({ count: units, products: z.array(z.object({ id: objectIdSchema, name: z.string(), sku: z.string() })) }),
   discrepancies: z.object({ count: units, products: z.array(z.object({ id: objectIdSchema, name: z.string(), sku: z.string(), reservedUnits: units, activeUnits: units, difference: z.number().int() })) }),
+  invalidBalances: z.object({ count: units, products: z.array(z.object({ id: objectIdSchema, name: z.string(), sku: z.string() })) }),
+  orphanedAllocations: z.object({ count: units, allocations: z.array(z.object({ id: objectIdSchema, productId: objectIdSchema, orderId: objectIdSchema, quantity: units })) }),
+  duplicateAllocations: z.object({ count: units, groups: z.array(z.object({ productId: objectIdSchema, orderId: objectIdSchema, count: units })) }),
   legacyCommitments: z.object({ count: units, orders: z.array(z.object({ id: objectIdSchema, reference: z.string(), status: z.string(), submittedAt: z.iso.datetime() })) }),
 }) });
 export const InventoryReservationsResponseSchema = z.object({
@@ -151,7 +154,7 @@ export const InventoryReservationsResponseSchema = z.object({
       reference: z.string(),
       quantity: units,
       createdAt: z.iso.datetime(),
-      status: z.enum(["active", "released"]),
+      status: z.enum(["active", "released", "consumed"]),
       releasedAt: z.iso.datetime().nullable(),
     }),
   ),

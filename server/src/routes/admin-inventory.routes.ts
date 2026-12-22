@@ -148,7 +148,7 @@ adminInventoryRouter.get("/inventory/summary", async (_request, response) => {
 
 adminInventoryRouter.get("/reconciliation", async (_request, response) => {
   const [opening] = await Product.aggregate<{ rows: { _id: mongoose.Types.ObjectId; name: string; sku: string }[]; total: { count: number }[] }>([
-    ...inventoryStages, { $match: { inventoryState: "awaiting-reconciliation" } },
+    { $match: { "inventory.reconciledAt": null } },
     { $facet: { rows: [{ $sort: { name: 1, _id: 1 } }, { $limit: 100 }, { $project: { name: 1, sku: 1 } }], total: [{ $count: "count" }] } },
   ]).option({ maxTimeMS: 10000 });
   const [differences] = await Product.aggregate<{ rows: { _id: mongoose.Types.ObjectId; name: string; sku: string; reservedUnits: number; activeUnits: number; difference: number }[]; total: { count: number }[] }>([
