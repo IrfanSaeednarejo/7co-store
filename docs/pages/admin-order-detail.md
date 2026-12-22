@@ -1,5 +1,7 @@
 # Admin Order Detail
 
+Phase 5: Protected details display the accepted merchandise subtotal, delivery charge, final total, currency, tax treatment and delivery policy revision. Changing the current policy does not alter accepted orders. Historical orders show an unrecorded charge rather than zero.
+
 ## Purpose and route
 Let staff inspect one order request and move it through its confirmed status workflow. Route: `/admin/orders/[id]`.
 

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { PaisaSchema } from "./delivery.js";
 
 export const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/);
 export const OrderReferenceSchema = z.string().regex(/^SV-[A-F0-9]{32}$/);
@@ -29,7 +30,7 @@ export const OrderDeliverySchema = z.strictObject({
   country: required("your country", 100),
 });
 
-export const CreateOrderRequestSchema = z
+export const LegacyCreateOrderRequestSchema = z
   .strictObject({
     idempotencyKey: z.uuid({ version: "v4" }),
     customer: OrderContactSchema,
@@ -44,18 +45,26 @@ export const CreateOrderRequestSchema = z
     path: ["items"],
     message: "Each watch can appear only once.",
   });
+export const CreateOrderRequestSchema = LegacyCreateOrderRequestSchema.safeExtend({
+  expectedDeliveryFeePaisa: PaisaSchema,
+  expectedDeliveryPolicyRevision: z.number().int().positive(),
+});
 
 export const OrderCreatedResponseSchema = z.object({
   data: z.object({
     reference: OrderReferenceSchema,
     status: z.string(),
     submittedAt: z.iso.datetime(),
+    currency: z.literal("PKR"),
+    subtotalPaisa: price,
+    deliveryFeePaisa: price.nullable(),
+    totalPaisa: price,
+    deliveryPolicyRevision: z.number().int().positive().nullable(),
+    taxInclusive: z.boolean().nullable(),
   }),
 });
 export const OrderConfirmationResponseSchema = z.object({
   data: OrderCreatedResponseSchema.shape.data.extend({
-    currency: z.literal("PKR"),
-    totalPaisa: price,
     items: z.array(z.object({ name: z.string(), pricePaisa: price, quantity })),
   }),
 });

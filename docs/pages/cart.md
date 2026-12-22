@@ -1,5 +1,7 @@
 # Cart page and drawer
 
+Phase 5: Both cart surfaces fetch the public delivery quote and show merchandise subtotal, once-per-order Pakistan delivery fee and estimated total only when every item is valid and current. Missing pricing blocks checkout navigation and offers refresh. A zero configured fee displays as free. Current product price acknowledgement and inventory availability remain in force.
+
 ## Purpose and routes
 Let shoppers review, change, and remove items before checkout. Page route: `/cart`; `CartDrawer` is a shared overlay available from public pages.
 

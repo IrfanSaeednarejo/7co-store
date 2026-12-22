@@ -1,5 +1,7 @@
 # Checkout order request
 
+Phase 5: Checkout limits the country control to Pakistan and the server validates the destination. The summary shows items, subtotal, one delivery charge, tax-inclusive product treatment and final total before submission. The request carries the acknowledged fee and policy revision. A 409 stale fee displays the new quote, preserves form values, and requires an explicit acceptance action. An uncertain network result keeps the original idempotency key and acknowledged quote for recovery. No payment data is collected; Phase 6 owns transactional stock reservation.
+
 ## Purpose and route
 Collect the minimum customer and delivery details needed to submit a manual order request, without payment. Route: `/checkout`.
 

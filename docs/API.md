@@ -86,6 +86,16 @@ Product and taxonomy updates include the current `revision` alongside edited fie
 
 ## Shared schemas and status codes
 
+### Phase 5 delivery pricing
+
+`GET /api/v1/delivery-pricing` returns `{data:{currency:"PKR",deliveryFeePaisa,supportedCountry:"Pakistan",taxInclusive:true,revision}}` with no staff details and `Cache-Control: no-store`. Missing configuration returns 503; zero is an explicit valid fee.
+
+Protected `GET /api/v1/admin/delivery-policy` returns the policy or `null`. `POST /api/v1/admin/delivery-policy/initialize` accepts `{mutationId,reason}` and inserts the approved default. `PATCH /api/v1/admin/delivery-policy` accepts `{mutationId,expectedRevision,deliveryFeePaisa,reason}`. Both mutations require the existing admin session, Origin and CSRF checks, and use a transaction for policy and audit. Stale revisions or conflicting mutation IDs return 409.
+
+New `POST /api/v1/orders` requests include `expectedDeliveryFeePaisa` and `expectedDeliveryPolicyRevision`. The server reads the current policy, validates Pakistan as destination, verifies products and prices, and computes safe integer `subtotalPaisa + deliveryFeePaisa = totalPaisa`. A stale fee returns 409 `DELIVERY_PRICE_CHANGED` with `error.currentPricing`; no order is saved. An accepted idempotency key is looked up first and returns its original reference and pricing on an identical retry, even after a policy change. Legacy accepted retries retain their old request hash; legacy payloads cannot create new orders. Receipts and admin details expose nullable delivery fields for historical records. Checkout requests never include a trusted client total.
+
+The Phase 5 pricing validation point is the server read of the policy before creating the order. If staff update the policy after that read, the accepted order retains the validated fee snapshot. Phase 6 must read pricing and reserve stock inside the same order-creation transaction so that final acceptance has a consistent boundary.
+
 Shared package: root `shared/` workspace with `zod` request/response schemas and inferred TypeScript types; see D-004. Core schemas: `Product`, `ProductInput`, `Category`, `Brand`, `CreateOrderRequest`, `OrderRequest`, `OrderStatus`, `AdminLogin`, `PaginatedQuery`, and `ApiError`.
 
 Common statuses: `200` read/update; `201` create; `204` delete/logout; `400` malformed query/path; `401` unauthenticated; `403` unauthorized; `404` missing resource; `409` state/uniqueness conflict; `413` upload too large; `415` unsupported media; `422` field validation; `429` throttled; `500` unexpected error. Do not return stack traces or internal secrets.

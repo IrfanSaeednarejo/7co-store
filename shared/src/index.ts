@@ -1,10 +1,12 @@
 import { z } from "zod";
+import { DeliveryQuoteSchema } from "./delivery.js";
 export * from "./catalog.js";
 export * from "./orders.js";
 export * from "./admin-auth.js";
 export * from "./admin-orders.js";
 export * from "./admin-catalog.js";
 export * from "./inventory.js";
+export * from "./delivery.js";
 
 export const HealthDataSchema = z.object({
   status: z.literal("ok"),
@@ -16,6 +18,7 @@ export const ApiErrorSchema = z.object({
     code: z.string(),
     message: z.string(),
     fieldErrors: z.record(z.string(), z.array(z.string())).optional(),
+    currentPricing: z.lazy(() => DeliveryQuoteSchema).optional(),
     requestId: z.string(),
   }),
 });

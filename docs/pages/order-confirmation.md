@@ -1,5 +1,7 @@
 # Order confirmation
 
+Phase 5: Private-reference receipts display immutable subtotal, delivery charge and accepted total with tax treatment, without customer contact/address or internal staff data. A historical order with no delivery snapshot explicitly says charges were not recorded and retains its original merchandise total.
+
 ## Purpose and route
 Confirm that an order request was received and explain the next step. Route: `/order-confirmation/[reference]`.
 

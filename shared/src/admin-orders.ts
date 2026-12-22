@@ -76,6 +76,10 @@ export const AdminOrdersResponseSchema = z.object({
 });
 export const AdminOrderResponseSchema = z.object({
   data: summary.extend({
+    subtotalPaisa: money,
+    deliveryFeePaisa: money.nullable(),
+    deliveryPolicyRevision: z.number().int().positive().nullable(),
+    taxInclusive: z.boolean().nullable(),
     customer: z.object({ fullName: z.string(), email: z.string(), phone: z.string() }),
     delivery: z.object({
       addressLine1: z.string(),

@@ -1,5 +1,11 @@
 # Progress
 
+## Phase 5 delivery pricing — implemented locally, not deployed
+- D-012 records the approved PKR 250 default, Pakistan-only delivery, tax-inclusive product pricing and immutable order pricing. The policy requires protected staff initialization; application startup does not create or overwrite it.
+- Added a singleton delivery policy, append-only change records, revision checks, mutation retry handling, public quote API and protected settings page. Cart and checkout show one order-level delivery fee and totals. New orders save subtotal, fee, total, policy revision and tax treatment; historical receipts show unrecorded delivery as unknown.
+- The order route finds accepted idempotency attempts before current policy, product and availability checks. An uncertain checkout attempt retains its original key and acknowledged fee/revision without storing contact or address in browser storage. A definitive stale-fee conflict returns the current quote and requires explicit acknowledgement.
+- Local shared/server/client build, lint, typecheck, delivery integration, Phase 4 inventory integration, and desktop/mobile browser regression passed on 2026-12-22 against a synthetic single-node MongoDB replica set. The browser suite verified delivery settings, a stale-fee rejection, explicit acknowledgement, accepted receipt/admin totals, lost-response retry and existing product archive/session flows. No production records, deployment, migration or Phase 5 commit were performed. Checkout still does not reserve stock. Phase 6 must integrate reservation with pricing and order persistence before shopper rollout.
+
 ## Phase 4 inventory foundation — implemented locally, not deployed
 - Approved inventory policy is recorded in D-011. Product holds physical/reserved balances and an inventory revision. Available stock is derived; legacy quantity is a read-only opening candidate. Staff confirm opening stock and make audited adjustments through a new protected inventory API and `/admin/inventory` screens. Ordinary catalog edits cannot write stock.
 - Public catalog and checkout check reconciled available stock, but checkout still does **not** reserve it. The expanded workflow is not ready for real shoppers until Phase 6 reservations are implemented and verified.

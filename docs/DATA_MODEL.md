@@ -21,6 +21,7 @@ MongoDB collections use Mongoose schemas with timestamps, strict field allowlist
 - Products reference a brand and one or more categories. Deletion behavior when products refer to a record needs confirmation; recommend archive or reject while referenced.
 
 ## OrderRequest
+- Phase 5 new records snapshot `subtotalPaisa`, `deliveryFeePaisa`, `totalPaisa`, `deliveryPolicyRevision`, and `taxInclusive` as immutable fields. `totalPaisa` is the accepted subtotal plus one delivery fee. Legacy records may have no delivery fields: their original `totalPaisa` is merchandise only and the missing fee is displayed as unknown, never zero or recalculated.
 - A unique UUID idempotency key and matching payload digest allow identical retries to retrieve the original reference. These fields are private.
 - `_id`, high-entropy unique `reference`, `status`, `currency: "PKR"`.
 - `customer`: `fullName`, `email`, `phone`.
@@ -31,7 +32,11 @@ MongoDB collections use Mongoose schemas with timestamps, strict field allowlist
 - Proposed statuses: `new → reviewed → confirmed → fulfilled`; allow cancellation before fulfillment. Confirm meanings and transitions at Gate 1.
 - Indexes: unique `reference`; `{status, submittedAt desc}`; `submittedAt desc`.
 - No payment details are stored. The server loads current product prices and availability when creating the request; client-supplied totals are ignored.
-- The requested items and merchandise subtotal are saved as submitted snapshots. Submission does not reserve or decrement stock. Staff confirm shipping, taxes and availability during manual follow-up.
+- The requested items and pricing are saved as submitted snapshots. Submission does not reserve or decrement stock in Phase 5. Phase 6 must make reservation and order acceptance transactional.
+
+## DeliveryPolicy and DeliveryPolicyChange
+- A single `DeliveryPolicy` document with `_id: default` holds the authoritative fee in safe integer paisa, PKR currency, Pakistan supported country, tax-inclusive flag, positive revision, update date and staff attribution. Missing or invalid configuration blocks new checkout; zero is valid only when explicitly saved.
+- Protected initialization inserts the approved 25,000-paisa default only if absent. Policy updates require the current revision. Each operation creates a unique mutation-ID `DeliveryPolicyChange` with reason, actor, previous/resulting fee, revision, time and request digest in the same MongoDB transaction. The audit collection is append-only through the application model.
 
 ## AdminUser and AdminSession
 - `AdminUser`: normalized unique `email`, `displayName`, private scrypt `passwordHash`, `role: admin`, `active`, timestamps.

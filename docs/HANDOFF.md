@@ -2,6 +2,8 @@
 
 ## Start here
 
+**Phase 5 update:** Local delivery pricing is implemented without deployment. D-012 and the Phase 5 entries in PROGRESS, API, DATA_MODEL and TESTING describe the policy, checkout and historical compatibility. Authorized staff explicitly initialize the default policy; startup never does. Keep the expanded checkout off real shopper traffic until Phase 6 transactionally reserves stock. Deployment steps below are historical and do not authorize production changes in this phase.
+
 **Phase 4 update (newer than the deployment instructions below):** The local inventory foundation is implemented and locally verified. Consult D-011, `docs/pages/admin-inventory.md`, and the Phase 4 entry in `docs/PROGRESS.md`. Do not release Phase 4 to real shoppers: checkout still does not reserve stock. Phase 5 adds fixed delivery pricing; Phase 6 must add transactional checkout reservations before rollout. The previous-cycle deployment notes below are retained as historical context.
 
 Historical pre-Phase-4 handoff: the project is an anonymous watch ecommerce storefront with a protected staff workspace. Its earlier development slices were locally reviewed and a deployment plan was prepared. Deployment instructions below reflect that earlier cycle; the Phase 4 rollout gate above takes precedence. The user previously selected Railway instead of Render for the Express host.

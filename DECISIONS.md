@@ -12,6 +12,14 @@
 - The approved reservation and dispatch rules are **future implementation work**. Phase 4 does not create reservations, release them, or dispatch shipments. Phase 5 adds fixed delivery charges; Phase 6 adds transactional checkout reservations and cancellation; Phase 7 adds shipment, delivery, and return workflows.
 - Do not deploy or enable the expanded inventory workflow for real shoppers before Phase 6 has been implemented and verified.
 
+### D-012: Phase 5 delivery pricing
+- Status: Owner approved for implementation in Phase 5. This does not authorize production rollout before Phase 6 reservations are verified.
+- Default fixed delivery charge is PKR 250 (25,000 paisa), once per order. Authorized staff may configure a nonnegative fee, including zero, with a reason and audit record. Initialization is an explicit protected staff action and never overwrites an existing policy.
+- Delivery is supported nationwide within Pakistan only. International destinations are rejected by the server. Product prices are treated as tax-inclusive; no separate tax is calculated. Tax treatment is a launch configuration requiring verification of applicable obligations before release.
+- All prices are computed as safe integer paisa by the server. Customer cart and checkout show the fee and total before submission. A changed fee or policy revision requires customer review and acknowledgement. Accepted orders retain immutable merchandise, delivery, total, revision and tax-treatment snapshots; historical requests with no recorded delivery charge show it as unknown.
+- Anonymous checkout and manual staff processing continue. No payments, customer accounts, promotions or complex delivery pricing are included.
+- Phase 6 must place pricing validation and stock reservations into a consistent transactional order creation flow. Phase 7 owns shipment and tracking.
+
 ### D-001: Storefront scope
 - Status: Accepted from the project brief.
 - Decision: Build a watch catalog, search and filters, cart, no-payment checkout that submits an order request, and an admin dashboard.
@@ -63,8 +71,8 @@
 - Consequence: The requested `client/` and `server/` apps share contracts from a root `shared/` workspace.
 
 ## Open questions before the affected vertical slices
-- Confirm order-request status meanings and whether shipping/tax are included in displayed totals. Inventory reservation/decrement rules are approved in D-011, with implementation deferred to Phases 6 and 7.
-- Confirm the checkout address fields and whether the country is always Pakistan; define phone/address requiredness.
+- Confirm order-request status meanings for the later shipment lifecycle. Inventory reservation/decrement rules are approved in D-011, with implementation deferred to Phases 6 and 7. Delivery and tax rules are approved in D-012.
+- Review phone and address requiredness before launch; Pakistan is the only supported delivery country under D-012.
 - Confirm admin bootstrap (first password provision), session duration, and whether one `admin` role is enough for launch.
 - Confirm Cloudinary limits (allowed formats, max file size/count, image transformations) and whether public IDs should be organized per product.
 - Confirm whether product/category/brand removal means archive only, and whether referenced categories/brands may be archived.
