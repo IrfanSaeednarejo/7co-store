@@ -42,7 +42,6 @@ export function ProductForm({
   const [images, setImages] = useState<ProductImage[]>(initial?.images ?? []);
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [customSlug, setCustomSlug] = useState(Boolean(initial));
-  const [tracking, setTracking] = useState(initial?.inventory.trackQuantity ?? false);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -111,7 +110,6 @@ export function ProductForm({
       featuredRank: read("featuredRank").trim() ? Number(read("featuredRank")) : null,
       specifications: specs.map(({ name, value }) => ({ name, value })),
       images: images.map(({ publicId, alt }) => ({ publicId, alt })),
-      inventory: { trackQuantity: tracking, quantity: tracking ? Number(read("quantity")) : 0 },
       status: read("status"),
     });
     if (!parsed.success) {
@@ -120,7 +118,6 @@ export function ProductForm({
       );
       if (price === undefined)
         fields.pricePaisa = "Enter an amount in PKR with up to two decimal places.";
-      if (fields.inventory) fields.inventory = "Use a whole quantity of zero or more.";
       setInvalid(fields);
       return;
     }
@@ -248,25 +245,17 @@ export function ProductForm({
             error={problem("pricePaisa")}
             hint="Use up to two decimal places."
           />
-          <label className="flex min-h-11 items-center gap-3 text-sm">
-            <input
-              type="checkbox"
-              name="track"
-              checked={tracking}
-              onChange={(event) => setTracking(event.target.checked)}
-            />{" "}
-            Track stock quantity
-          </label>
-          <TextField
-            name="quantity"
-            label="Stock quantity"
-            type="number"
-            min={0}
-            step={1}
-            defaultValue={initial?.inventory.quantity ?? 0}
-            disabled={!tracking}
-            error={problem("inventory")}
-          />
+          <p className="text-sm text-secondary">
+            Stock is managed through the audited Inventory section.
+          </p>
+          {initial && (
+            <p className="text-sm">
+              Available: {initial.inventory.availableStock} units.{" "}
+              <Link href={`/admin/inventory/${initial.id}`} className="text-accent underline">
+                View inventory
+              </Link>
+            </p>
+          )}
         </fieldset>
         <fieldset
           disabled={saving}

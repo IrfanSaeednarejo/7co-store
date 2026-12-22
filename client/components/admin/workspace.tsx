@@ -143,7 +143,7 @@ export function AdminWorkspace({
                 >
                   Orders
                 </Link>
-                {["Products", "Categories", "Brands"].map((label) => {
+                {["Products", "Inventory", "Categories", "Brands"].map((label) => {
                   const href = `/admin/${label.toLowerCase()}`;
                   return (
                     <Link

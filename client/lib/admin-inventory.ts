@@ -1,0 +1,19 @@
+import {
+  InventoryHistoryResponseSchema,
+  InventoryListResponseSchema,
+  InventoryResponseSchema,
+  InventorySummaryResponseSchema,
+} from "@sevenco/shared";
+import { adminRead } from "./admin-orders";
+
+export const getInventorySummary = () =>
+  adminRead("inventory/summary", InventorySummaryResponseSchema);
+export const getInventoryList = (search: string) =>
+  adminRead(`inventory?${search}`, InventoryListResponseSchema);
+export const getInventoryRecord = (id: string) =>
+  adminRead(`inventory/${encodeURIComponent(id)}`, InventoryResponseSchema);
+export const getInventoryHistory = (id: string, page = 1) =>
+  adminRead(
+    `inventory/${encodeURIComponent(id)}/history?page=${page}`,
+    InventoryHistoryResponseSchema,
+  );

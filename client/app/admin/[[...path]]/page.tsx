@@ -8,6 +8,7 @@ import { AdminWorkspace } from "../../../components/admin/workspace";
 import { AdminUnavailable } from "../../../components/admin/order-ui";
 import { RetryAdmin } from "../../../components/admin/retry";
 import { getAdminDashboard } from "../../../lib/admin-orders";
+import { getInventorySummary } from "../../../lib/admin-inventory";
 import { OrderStatusSchema, orderStatusLabels } from "@sevenco/shared";
 
 export const metadata: Metadata = { title: "Staff workspace" };
@@ -20,7 +21,7 @@ export default async function ProtectedAdmin({ params }: { params: Promise<{ pat
   if (current.status === "unavailable")
     return <AdminUnavailable destination={adminLoginPath(destination)} />;
   if (path?.length) notFound();
-  const dashboard = await getAdminDashboard();
+  const [dashboard, inventory] = await Promise.all([getAdminDashboard(), getInventorySummary()]);
   if (dashboard.status === "signed-out") redirect(adminLoginPath(destination));
   return (
     <AdminWorkspace initial={current.session}>
@@ -55,6 +56,45 @@ export default async function ProtectedAdmin({ params }: { params: Promise<{ pat
           </ul>
         ) : (
           <StatusPanel title="Order counts couldn’t load" error>
+            <RetryAdmin />
+          </StatusPanel>
+        )}
+      </section>
+      <section aria-labelledby="inventory-workload" className="mt-8">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-4">
+          <h2 id="inventory-workload" className="text-lg font-semibold">
+            Inventory
+          </h2>
+          <Link href="/admin/inventory" className="text-accent underline">
+            Manage inventory
+          </Link>
+        </div>
+        {inventory.status === "ready" ? (
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {(
+              [
+                ["Low stock products", inventory.data.data.lowStockProducts, "low-stock"],
+                ["Out of stock products", inventory.data.data.outOfStockProducts, "out-of-stock"],
+                [
+                  "Awaiting reconciliation",
+                  inventory.data.data.awaitingReconciliation,
+                  "awaiting-reconciliation",
+                ],
+              ] as const
+            ).map(([label, count, status]) => (
+              <li key={status}>
+                <Link
+                  href={`/admin/inventory?status=${status}`}
+                  className="block rounded-card border border-interactive bg-surface p-4"
+                >
+                  <span className="block text-sm text-secondary">{label}</span>
+                  <span className="block text-xl tabular-nums">{count}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <StatusPanel title="Inventory indicators couldn’t load" error>
             <RetryAdmin />
           </StatusPanel>
         )}
