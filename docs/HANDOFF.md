@@ -1,5 +1,15 @@
 # Sevenco Store — project handoff for a new Codex chat
 
+## Current Phase 9 handoff (2026-12-22)
+
+Phase 9 was authorized as application-only hardening. The owner confirmed existing Vercel, Railway, MongoDB Atlas and Cloudinary connections; provider inspection/configuration, deployment, pushing and repeat live integration checks were excluded. At recovery, `main` HEAD was `24093515c077713ea25e40df3eb52cb920cc47b4`; three further commits appeared externally during verification, ending at `b8b1545ab2ceadc6292fa101a9a1d5b940261f63`. These commits also captured some concurrently written Phase 9 diagnostics and index rehearsal. Preserve them and the remaining uncommitted documentation/reconciliation changes. No commit or push was initiated in this session. Verify HEAD and status before further work.
+
+Phase 9 adds protected read-only invalid-balance, orphaned-active-allocation and duplicate-allocation diagnostics to `/admin/reconciliation`; synthetic tests prove detection without repair. It bounds private tracking reads to 5 seconds and adds `npm run test:index-readiness`, which rehearses Product text-index replacement and rollback on an isolated 250-product replica set. See `docs/PHASE9_READINESS.md` for staff, migration, recovery and rollback procedures. No production inventory, index or provider setting was changed.
+
+Local lint, typecheck, build, inventory/delivery/reservation/shipment/workflow suites, index rehearsal and desktop/mobile browser suite passed. `npm audit --omit=dev --offline --json` showed zero advisories in local cache only. PROGRESS records actual timings and limitations. Real physical counts, legacy commitments, reserved differences, production backup/restore and authorized text-index migration remain the release gate. Full screen-reader/physical-device and provider log checks were not performed. Phase 10 is visual redesign and must preserve current business contracts.
+
+Final recorded working tree: 10 modified tracked files (`DECISIONS.md`, API/data model/deployment/handoff/progress/testing/reconciliation page docs, `server/src/routes/admin-inventory.routes.ts`, `shared/src/inventory.ts`) and one untracked runbook (`docs/PHASE9_READINESS.md`). `git diff --check` exited 0 with line-ending warnings only. Inspect `git status` again before any future change.
+
 ## Start here
 
 ### Current Phase 8 handoff (2026-12-22)

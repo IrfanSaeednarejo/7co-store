@@ -154,3 +154,6 @@ Common statuses: `200` read/update; `201` create; `204` delete/logout; `400` mal
 ```
 
 These are planning shapes. Gate 1 must settle address fields, limits, status transitions, session details, upload limits, and delete/archive semantics before code.
+# Phase 9 reconciliation response extension
+
+Protected `GET /admin/reconciliation` now includes `invalidBalances`, `orphanedAllocations` and `duplicateAllocations`, each with a full count and at most 100 examples. The response remains read-only and private. Invalid balances are reconciled Product records with non-integer, negative, unsafe, missing or over-reserved stock. Orphans are active reservations referencing a missing Product or OrderRequest. Duplicate groups include reservations of any status sharing one `(orderId, productId)` pair. A per-product reservation detail response accepts the existing `consumed` status.

@@ -70,3 +70,6 @@ Products reference one Brand and multiple Categories; OrderRequest items retain 
 
 ## Deferred collections
 No Customer, Payment, Review, or Wishlist collection is in scope.
+# Phase 9 reconciliation diagnostics
+
+The read-only staff reconciliation response also identifies invalid reconciled balances, active allocations whose product or order is missing, and duplicate `(orderId, productId)` reservation groups. Counts cover the full matching collection and each example list is bounded to 100. No stock balance or allocation is changed. Released and consumed reservations remain excluded from active allocation sums. The unique reservation pair index is the write-time guard; duplicate diagnostics detect historical or index-damaged records. The Product text-index replacement is rehearsed only in an isolated replica set; see `docs/PHASE9_READINESS.md`.

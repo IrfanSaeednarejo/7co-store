@@ -35,3 +35,6 @@ Build the workspace, set `SEVENCO_MONGOD` to a local MongoDB server executable, 
 - Responsive screenshots and accessibility review are complete; findings from Impeccable critique/audit are addressed or explicitly accepted.
 - API errors and loading/empty/success states are covered; no secret or unapproved customer data appears in logs or browser payloads.
 - `docs/PROGRESS.md` is current and changes are committed with a conventional commit only at the slice gate after the required approval.
+# Phase 9 local readiness checks
+
+Set `SEVENCO_MONGOD` to a local transaction-capable MongoDB executable and `SEVENCO_CHROME` to local Chrome where needed. Run `npm run lint`, `npm run typecheck`, `npm run build`, all five `test:*` integration scripts, `npm run test:index-readiness`, `node scripts/local-e2e.mjs`, and `git diff --check`. The index script creates and removes its own isolated replica set; it tests old/new Product text search, exact SKU equality and rollback. The workflow suite corrupts isolated fixtures after normal reporting checks to verify invalid balances, orphaned active allocations and duplicate `(orderId, productId)` diagnostics without inventory repair. Local browser checks are not a screen-reader or physical-device audit. See [Phase 9 readiness](PHASE9_READINESS.md) for limitations and controlled procedures.

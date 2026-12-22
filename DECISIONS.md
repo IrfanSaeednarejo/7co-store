@@ -106,3 +106,8 @@
 ## Deferred
 - Consider payments, customer accounts, reviews, or wishlists only after the current scope is approved and delivered.
 - Split shipments, partial dispatch, automatic courier integrations, automated messaging, refund processing, and customer account based reference recovery.
+# D-016: Phase 9 application-only readiness boundary
+
+- The owner confirms Vercel, Railway, MongoDB Atlas and Cloudinary are already connected and operational. Phase 9 excludes deployment, provider inspection/configuration and repeat live integration checks.
+- Reconciliation diagnostics remain authorized, read-only and bounded. No physical stock, historical reservation or movement is inferred or repaired automatically.
+- Product text-index replacement is rehearsed in isolation. Production migration, backup/restore and any live stock correction require separate evidence and authorization. Phase 10 remains the visual redesign.

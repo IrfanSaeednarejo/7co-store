@@ -4,10 +4,10 @@
 Provide a read-only exception register at `/admin/reconciliation` for launch investigation.
 
 ## User stories
-Staff identify unverified opening stock, mismatched reserved balances, and open historical orders, then open the relevant inventory or order detail.
+Staff identify unverified opening stock, mismatched reserved balances, invalid reconciled balances, orphaned active allocations, duplicate product/order allocations, and open historical orders, then inspect relevant protected records.
 
 ## Data and API calls
-Protected `GET /api/v1/admin/reconciliation` uses database aggregation over Product and active InventoryReservation records and a bounded legacy-order query. Counts cover all records; each list returns up to 100 oldest or name-sorted examples. No mutation API is used.
+Protected `GET /api/v1/admin/reconciliation` uses database aggregation over Product, InventoryReservation and OrderRequest records. Counts cover all records; each list returns up to 100 examples. No mutation API is used.
 
 ## Component tree
 `AdminWorkspace → ReconciliationPage → OpeningStock / ReservedDifferences / LegacyCommitments`.
