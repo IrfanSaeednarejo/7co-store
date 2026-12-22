@@ -9,6 +9,7 @@
 - **Accessibility:** keyboard-only flows, focus order/return, labels and errors, landmarks/headings, status announcements, AA contrast, target sizes, and reduced motion.
 
 ## Local end-to-end review
+Phase 4: build workspaces, set `SEVENCO_MONGOD` to a local transaction-capable `mongod`, then run `npm run test:inventory` for isolated API/model checks. `scripts/local-e2e.mjs` now builds its browser client against its temporary local API and covers opening balance, restock, storefront, checkout, admin and mobile/desktop regressions. Test data is synthetic; the integration runner starts a temporary replica set and removes its own temporary files.
 
 Build the workspace, set `SEVENCO_MONGOD` to a local MongoDB server executable, and run `node scripts/local-e2e.mjs` from the root. Set `SEVENCO_CHROME` to an installed Chrome executable if Playwright Chromium is unavailable. The runner uses a temporary single-node MongoDB replica set, random staff credentials, synthetic orders, and mocked Cloudinary endpoints. It starts and stops its own services.
 

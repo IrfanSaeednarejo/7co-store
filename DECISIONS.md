@@ -2,6 +2,16 @@
 
 ## Accepted context
 
+### D-011: Phase 4 inventory policy
+- Status: Owner approved for the Phase 4 foundation.
+- One unique SKU identifies one watch product. Orderable products require tracked, staff-verified opening physical units. Legacy `inventory.quantity` is only a candidate for that count.
+- Available units equal physical units minus reserved units. All balances are nonnegative safe integers, and reserved units cannot exceed physical units.
+- Stock adjustments require an authenticated staff action, a reason, an operation ID, and an immutable movement. No ordinary product edit may replace stock.
+- Low and out of stock monitoring belongs in the admin interface. Implementation default (still configurable): 3 available units through `INVENTORY_LOW_STOCK_THRESHOLD`; the owner described 3 as a proposed initial default. This is an alert threshold, not an order limit.
+- No automatic reservation expiration initially. Reservations remain allocated after staff confirmation; cancellation before dispatch releases them; dispatch consumes both physical and reserved units.
+- The approved reservation and dispatch rules are **future implementation work**. Phase 4 does not create reservations, release them, or dispatch shipments. Phase 5 adds fixed delivery charges; Phase 6 adds transactional checkout reservations and cancellation; Phase 7 adds shipment, delivery, and return workflows.
+- Do not deploy or enable the expanded inventory workflow for real shoppers before Phase 6 has been implemented and verified.
+
 ### D-001: Storefront scope
 - Status: Accepted from the project brief.
 - Decision: Build a watch catalog, search and filters, cart, no-payment checkout that submits an order request, and an admin dashboard.
@@ -53,7 +63,7 @@
 - Consequence: The requested `client/` and `server/` apps share contracts from a root `shared/` workspace.
 
 ## Open questions before the affected vertical slices
-- Confirm order-request statuses/transitions, inventory reservation/decrement behavior, and whether shipping/tax are included in displayed totals.
+- Confirm order-request status meanings and whether shipping/tax are included in displayed totals. Inventory reservation/decrement rules are approved in D-011, with implementation deferred to Phases 6 and 7.
 - Confirm the checkout address fields and whether the country is always Pakistan; define phone/address requiredness.
 - Confirm admin bootstrap (first password provision), session duration, and whether one `admin` role is enough for launch.
 - Confirm Cloudinary limits (allowed formats, max file size/count, image transformations) and whether public IDs should be organized per product.

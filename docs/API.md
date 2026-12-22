@@ -1,5 +1,20 @@
 # REST API plan
 
+## Phase 4 inventory endpoints
+
+All routes below are under `/api/v1/admin`, require an active staff session, and inherit origin/CSRF checks for writes. JSON uses the existing `{data,meta?}` / `{error}` envelopes. Response contracts live in `shared/src/inventory.ts`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/inventory/summary` | SKU count, physical/reserved/available unit totals, low/out/unreconciled product counts and threshold. |
+| GET | `/inventory` | Name/SKU search; category and stock status filters; sort and pagination. |
+| GET | `/inventory/:id` | One balance, legacy quantity candidate, status and revision. |
+| GET | `/inventory/:id/history` | Paginated immutable movement history. |
+| POST | `/inventory/:id/opening` | Confirm `physicalStock`, `revision`, `mutationId`, and reason once. |
+| POST | `/inventory/:id/adjustments` | Apply signed `delta`, type, `revision`, `mutationId`, and reason. |
+
+Writes reject stale revisions, negative or unsafe balances, reductions below reserved stock, and operation IDs reused with different data. An identical retry returns the committed movement. Public product responses retain `available` and `quantityLimit`, derived from reconciled physical minus reserved stock. Public responses do not include reserved stock or movements. Phase 4 checkout still only checks availability; transactional reservation is Phase 6.
+
 Base path: `/api/v1`. JSON success responses use `{ "data": ..., "meta"?: ... }`. Errors use `{ "error": { "code", "message", "fieldErrors"?: ..., "requestId" } }`. Every request body, query, and path parameter is validated on the server with the shared Zod contract in `DECISIONS.md` D-004. Money is PKR in paisa (`pricePaisa`) in the API; the UI formats it as PKR.
 
 ## Public

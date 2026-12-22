@@ -1,5 +1,11 @@
 # Progress
 
+## Phase 4 inventory foundation — implemented locally, not deployed
+- Approved inventory policy is recorded in D-011. Product holds physical/reserved balances and an inventory revision. Available stock is derived; legacy quantity is a read-only opening candidate. Staff confirm opening stock and make audited adjustments through a new protected inventory API and `/admin/inventory` screens. Ordinary catalog edits cannot write stock.
+- Public catalog and checkout check reconciled available stock, but checkout still does **not** reserve it. The expanded workflow is not ready for real shoppers until Phase 6 reservations are implemented and verified.
+- Local verification: baseline `npm run lint` and `npm run typecheck` passed; post-change `npm run typecheck` and `npm run build` passed; `npm run test:inventory` passed against an isolated replica set; `node scripts/local-e2e.mjs` passed at 1440 px and 390 px after its Next client was built against the temporary API. Cloudinary remained mocked. A first browser run failed at login because a previous build had embedded another API URL; the runner now builds for its isolated API.
+- No migration, production reconciliation, deployment, or commit was performed. Phase 5 delivery pricing, Phase 6 reservations/cancellation, and Phase 7 dispatch/tracking/returns remain dependent work.
+
 ## Done
 - Phase 0: installed Impeccable project-scoped, captured the supplied brief in `PRODUCT.md`, and installed `@playwright/test` in `client/`.
 - Added Impeccable runtime-only ignore patterns to the root `.gitignore`; shared design artifacts remain trackable.

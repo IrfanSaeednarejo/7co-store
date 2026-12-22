@@ -2,7 +2,9 @@
 
 ## Start here
 
-The project is an end-to-end anonymous watch ecommerce storefront with a protected staff workspace. All implementation slices and local end-to-end verification have been approved by the user. **The current task is to finish deployment, configure the real services, and verify the live storefront, checkout and staff workflows.** Do not restart planning or rebuild existing features. The user expressly approved deployment and switched the Express host from Render to Railway.
+**Phase 4 update (newer than the deployment instructions below):** The local inventory foundation is implemented and locally verified. Consult D-011, `docs/pages/admin-inventory.md`, and the Phase 4 entry in `docs/PROGRESS.md`. Do not release Phase 4 to real shoppers: checkout still does not reserve stock. Phase 5 adds fixed delivery pricing; Phase 6 must add transactional checkout reservations before rollout. The previous-cycle deployment notes below are retained as historical context.
+
+Historical pre-Phase-4 handoff: the project is an anonymous watch ecommerce storefront with a protected staff workspace. Its earlier development slices were locally reviewed and a deployment plan was prepared. Deployment instructions below reflect that earlier cycle; the Phase 4 rollout gate above takes precedence. The user previously selected Railway instead of Render for the Express host.
 
 - Local workspace: `C:\Users\7cost\Downloads\7co` (Windows, PowerShell).
 - GitHub repository: https://github.com/IrfanSaeednarejo/7co-store

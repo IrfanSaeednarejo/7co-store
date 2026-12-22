@@ -8,6 +8,7 @@ Show accurate product information and let a shopper add the watch to cart. Route
 - Choose quantity within available limits and add the item to cart.
 
 ## Data and API
+Phase 4: `available` and `quantityLimit` derive from reconciled physical minus reserved stock. Unreconciled products are unavailable. Public data never includes reserved units or inventory movements. Checkout reservation remains Phase 6.
 `GET /api/v1/products/:slug`. Product returns active record, ordered Cloudinary images, `pricePaisa`, `currency`, specifications, and availability. Inventory semantics need Gate 1 confirmation.
 
 ## Component tree

@@ -68,10 +68,6 @@ const productFields = {
   featuredRank: integer(1000000).nullable(),
   specifications: z.array(specification).max(30),
   images: z.array(imageInput).max(adminImageLimit),
-  inventory: z.strictObject({
-    trackQuantity: z.boolean(),
-    quantity: integer(Number.MAX_SAFE_INTEGER),
-  }),
   status: CatalogStatusSchema,
 };
 
@@ -124,7 +120,19 @@ const meta = z.object({
 });
 const product = z
   .object(productFields)
-  .extend({ ...base.shape, images: z.array(asset), currency: z.literal("PKR") });
+  .extend({
+    ...base.shape,
+    images: z.array(asset),
+    currency: z.literal("PKR"),
+    inventory: z.object({
+      trackQuantity: z.boolean(),
+      quantity: integer(Number.MAX_SAFE_INTEGER),
+      reconciled: z.boolean(),
+      physicalStock: integer(Number.MAX_SAFE_INTEGER),
+      reservedStock: integer(Number.MAX_SAFE_INTEGER),
+      availableStock: integer(Number.MAX_SAFE_INTEGER),
+    }),
+  });
 const productSummary = product
   .pick({
     id: true,

@@ -1,5 +1,7 @@
 # Sevenco Store deployment
 
+**Phase 4 rollout gate:** The new inventory foundation is local implementation only. Do not deploy it to a shopper-facing environment until Phase 6 transactional reservations and regression verification are complete. Before rollout, back up the database, enumerate legacy products and active orders, have staff count each SKU, and confirm opening balances through the protected admin workflow. Do not infer stock or create holds from historical orders. Set `INVENTORY_LOW_STOCK_THRESHOLD` to the approved alert threshold (default 3). Reconcile in a verification environment first; keep a rollback plan for the app revision and stock records. No production migration or reconciliation occurred in Phase 4.
+
 The Vercel project serves the Next.js storefront and the browser-facing admin and order relay routes. The Railway service runs Express. MongoDB Atlas stores the catalog, order requests and staff sessions. Cloudinary stores catalog photos.
 
 ## Configure the deployment

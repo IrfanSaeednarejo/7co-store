@@ -9,6 +9,7 @@ Collect the minimum customer and delivery details needed to submit a manual orde
 - Understand before submission that this is an order request and no payment is taken online.
 
 ## Data and API
+Phase 4 checks reconciled available stock at submission but does not allocate it. Simultaneous submissions can still contend until Phase 6 adds transactional reservation. Do not deploy the expanded inventory policy for real shoppers yet.
 Revalidate cart with `GET /api/v1/products`; submit `POST /api/v1/orders` with customer, delivery, product IDs, quantities, and optional note. Server calculates prices and totals. Address fields, country defaults, and data-retention policy require Gate 1 confirmation.
 
 ## Component tree

@@ -8,6 +8,7 @@
 - Impeccable is project-local in `.agents/skills/impeccable/`; its Codex hook manifest is `.codex/hooks.json` and needs user approval through `/hooks`.
 
 ## Process and request flow
+Phase 4 inventory stores the authoritative physical and reserved balances in Product. The admin inventory router uses guarded product updates and a movement insert in one MongoDB transaction. Public catalog projections derive available stock; unreconciled products project as unavailable. This phase does not reserve on checkout; the new policy must remain undeployed for real shoppers until Phase 6 supplies transactional order allocation.
 1. Next.js renders the public storefront or protected admin screens.
 2. Client calls the Express API over JSON. Admin mutations include the session cookie and CSRF protection.
 3. Express applies request ID/logging, security headers, restrictive CORS, and rate limits; Zod validates params/query/body before handlers.

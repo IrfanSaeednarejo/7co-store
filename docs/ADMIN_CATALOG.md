@@ -1,5 +1,7 @@
 # Staff catalog management
 
+Phase 4 inventory: Product create/edit keeps catalog fields but cannot replace stock. Staff open `/admin/inventory`, verify a physical count as the one-time opening balance, then use the inventory record for auditable adjustments. Existing `inventory.quantity` is displayed only as a candidate. Unreconciled products are unavailable to shoppers, even if the catalog status is active. Do not deploy this expanded workflow before Phase 6 checkout reservations are verified.
+
 The Products, Categories and Brands sections are available from staff navigation. Staff can save drafts and publish products with an active brand, an active category, a short description and verified images with alt text. The first image is the storefront thumbnail. The review limits are eight images per product, JPEG, PNG and WebP, 8 MiB per image, and at most 6,000 pixels on either side.
 
 Catalog edits that coordinate product and taxonomy records require a MongoDB replica set. For local review, use an initialized single-node replica set and include its name in `MONGODB_URI`. A standalone database can continue serving catalog reads. Production can use the deployment's replica-set connection string.

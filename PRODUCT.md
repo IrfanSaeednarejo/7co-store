@@ -29,7 +29,7 @@ Shoppers search, filter, sort, and compare products, then submit contact and del
 - Staff manage product images through Cloudinary; credentials remain server-side.
 - Out of scope: online payments, customer accounts/login, reviews, and wishlists.
 - Admin scope includes staff login, order workflows, product management, and categories/brands; page behavior is specified in `docs/pages/`, with unresolved business rules tracked in `DECISIONS.md`.
-- Inventory rules and fulfillment policy remain undecided.
+- Phase 4 inventory rules are approved in D-011: staff-verified physical stock, derived available stock, auditable adjustments, and low-stock monitoring. Checkout reservations and fulfillment integration are future phases.
 
 ## Brand Commitments
 Customer-facing brand name: **Sevenco Store**. The brief requires a bold, modern, luxurious-but-bold direction. An established voice and brand assets have not been provided; do not invent them.

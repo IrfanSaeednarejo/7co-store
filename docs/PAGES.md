@@ -10,6 +10,7 @@
 - [Not Found and Error](pages/not-found-error.md) — global and resource boundaries
 
 ## Admin
+- [Admin Inventory](pages/admin-inventory.md) — `/admin/inventory`, `/admin/inventory/[id]`
 - [Admin Login](pages/admin-login.md) — `/admin/login`
 - [Admin Overview](pages/admin-overview.md) — `/admin`
 - [Admin Orders List](pages/admin-orders.md) — `/admin/orders`

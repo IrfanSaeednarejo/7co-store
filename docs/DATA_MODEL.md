@@ -1,13 +1,17 @@
 # Data model
 
-MongoDB collections use Mongoose schemas with timestamps, strict field allowlists, and Zod validation at request boundaries. Money is represented in integer paisa (`pricePaisa`); every current record uses `currency: "PKR"`. The inventory behavior and proposed order statuses are called out for Gate 1 confirmation.
+MongoDB collections use Mongoose schemas with timestamps, strict field allowlists, and Zod validation at request boundaries. Money is represented in integer paisa (`pricePaisa`); every current record uses `currency: "PKR"`. Phase 4 inventory rules are approved in D-011; order and shipment integration remains in later phases.
 
 ## Product
+- Phase 4 authority: `inventory.physicalStock`, `inventory.reservedStock`, `inventory.revision`, `inventory.reconciledAt`, and `inventory.lastAdjustmentAt` live on Product. Available stock is derived as physical minus reserved; it is never stored separately. Both balances must be safe nonnegative integers and reserved cannot exceed physical. New and legacy records without a verified opening event are unavailable through public catalog and checkout.
+- Legacy `inventory.quantity` is retained read-only as a reconciliation candidate. It is never the available balance. Staff must count physical units and explicitly confirm an opening event; no production migration or automatic backfill ran in Phase 4.
+- `InventoryMovement` stores one immutable event per unique mutation ID, including product/SKU, operation type, previous/resulting balances, delta, reason, actor, timestamp and resulting revision. A partial unique index permits only one opening event per product. A product and its movement are written in one MongoDB transaction.
+- Product editing no longer accepts inventory in the shared mutation contract. SKU changes after reconciliation are rejected. Archiving with reserved units is rejected. Reservation mutations and dispatch consumption are reserved for Phases 6 and 7.
 - `_id`, `name`, unique `slug`, unique `sku`, `shortDescription`, `description`.
 - `pricePaisa` (nonnegative safe integer), `currency` (`PKR`), `brandId`, `categoryIds[]`, optional `featuredRank` for curated home ordering.
 - `specifications[]`: `{ name, value }`.
 - `images[]`: `{ publicId, secureUrl, alt, position, width, height }`; Cloudinary `publicId` is the removal/transform source of truth.
-- `inventory`: proposed `{ quantity, trackQuantity }`; behavior when quantity changes needs confirmation.
+- `inventory`: authoritative `physicalStock`, `reservedStock`, `revision`, `reconciledAt`, `lastAdjustmentAt`; legacy `quantity` and `trackQuantity` remain read-only reconciliation context.
 - `status`: `draft | active | archived`; `createdAt`, `updatedAt`.
 - Indexes: unique `slug`, unique `sku`, text search over name/description, and query indexes for status/brand/category/price/featured rank.
 
