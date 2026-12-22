@@ -1,5 +1,19 @@
 # REST API plan
 
+## Phase 8 workflow endpoints
+
+| Route | Behavior |
+|---|---|
+| `POST /products/verify` | Public, validated batch of 1–20 unique `{id,slug}` pairs; returns current public price, availability, quantity limit, image or missing state. No reservation occurs. Next relays via `/api/cart/verify`. |
+| `POST /api/compare` (Next) | Validated maximum three slugs; relays current public detail reads for anonymous comparison. |
+| `GET /admin/reconciliation` | Authenticated read-only opening-stock exceptions, Product reserved versus active allocation differences, and unresolved legacy orders; all counts with bounded 100-row samples. |
+| `GET /admin/reporting?from=&to=` | Authenticated operational counts and immutable order-value aggregates. Dates are inclusive PKT calendar days. Current active reservation counts are snapshot values. |
+| `GET /admin/shipments?returns=&from=&to=&sort=` | Existing queue with partial/full return filters, PKT last-update dates and stable oldest/newest paging. |
+
+The new read endpoints inherit private no-store admin headers and existing staff authorization. Public batch and comparison endpoints accept bounded JSON and only return published catalog fields. Errors use the existing API envelope on Express routes.
+
+Report definitions: accepted count and merchandise/delivery/fulfilled request values use orders submitted within the selected inclusive PKT dates. Merchandise uses `subtotalPaisa`, falling back to the historical merchandise-only `totalPaisa`; recorded delivery sums only stored `deliveryFeePaisa`. Unknown delivery count includes accepted orders without that field. Fulfilled request value sums immutable `totalPaisa` for accepted-cohort orders whose current status is fulfilled. Reviewed/confirmed/cancelled counts use their recorded status event time. Dispatched, delivered and failed counts use the shipment's corresponding stored timestamp; `failedAt` is the latest failure timestamp on a shipment. Returned units use receipt time. Active reservation count/units are current snapshots and ignore date filters. None of these are payment or revenue figures.
+
 ## Phase 7 shipment and tracking routes
 All `/api/v1/admin` routes require the existing staff session; writes also require exact Origin and CSRF. Mutations use UUID `mutationId`, compare expected revision and recover matching committed retries. Conflicting mutation reuse or stale state returns 409.
 

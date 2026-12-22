@@ -138,6 +138,11 @@ export const InventorySummaryResponseSchema = z.object({
     lowStockThreshold: units,
   }),
 });
+export const ReconciliationResponseSchema = z.object({ data: z.object({
+  awaitingOpening: z.object({ count: units, products: z.array(z.object({ id: objectIdSchema, name: z.string(), sku: z.string() })) }),
+  discrepancies: z.object({ count: units, products: z.array(z.object({ id: objectIdSchema, name: z.string(), sku: z.string(), reservedUnits: units, activeUnits: units, difference: z.number().int() })) }),
+  legacyCommitments: z.object({ count: units, orders: z.array(z.object({ id: objectIdSchema, reference: z.string(), status: z.string(), submittedAt: z.iso.datetime() })) }),
+}) });
 export const InventoryReservationsResponseSchema = z.object({
   data: z.array(
     z.object({

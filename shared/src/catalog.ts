@@ -50,6 +50,22 @@ export const CatalogCardSchema = z.object({
   image: CatalogImageSchema.nullable(),
   available: z.boolean(),
 });
+export const CartVerificationRequestSchema = z.strictObject({
+  products: z.array(z.strictObject({ id: z.string().regex(/^[a-f\d]{24}$/), slug: slugSchema })).min(1).max(20)
+    .refine((items) => new Set(items.map((item) => item.id)).size === items.length, "Duplicate products are not allowed."),
+});
+export const CartVerificationResponseSchema = z.object({
+  data: z.array(z.object({
+    id: z.string().regex(/^[a-f\d]{24}$/),
+    slug: slugSchema,
+    state: z.enum(["ready", "missing"]),
+    name: z.string().optional(),
+    pricePaisa: money.optional(),
+    available: z.boolean().optional(),
+    quantityLimit: z.number().int().nonnegative().optional(),
+    image: CatalogImageSchema.nullable().optional(),
+  })),
+});
 export const CatalogResponseSchema = z.object({
   data: z.array(CatalogCardSchema),
   meta: z.object({

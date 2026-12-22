@@ -2,6 +2,16 @@
 
 ## Start here
 
+### Current Phase 8 handoff (2026-12-22)
+
+- Branch `main` started this phase at `3ac9c6ce053f867c76d7bdc53bc7eae51794bc51` with Phase 7 uncommitted. During Phase 8, four Phase 7 commits appeared, ending at `326ea2cd652964d8c07d503c8f5b1aefacf59cac`. Preserve these commits and the current uncommitted Phase 8 changes. No Phase 8 commit or deployment was made.
+- Phase 8 adds exact SKU/name and weighted catalog search, three-watch anonymous comparison at `/compare`, bounded cart batch verification, MongoDB-side inventory paging/summary, read-only `/admin/reconciliation`, `/admin/reporting`, improved shipment queue filters and dashboard links, and a copyable private tracking link. D-015 and the new API, data model, architecture, page-spec and testing sections define the behavior.
+- Local checks passed: lint, strict typecheck, full build, inventory/delivery/reservation/shipment integration suites, new `npm run test:workflow`, expanded desktop/mobile `node scripts/local-e2e.mjs`, and `git diff --check`. The synthetic workflow suite uses 120 matching SKUs and reports raw local timings; PROGRESS has the numbers and limitations.
+- Reconciliation identifies Product reserved balances that differ from active allocation sums, unverified opening stock, and open legacy orders. It never repairs records. Each list shows at most 100 examples while counts cover all. Staff must review cases individually before rollout.
+- Production blocker: the Product text index changed. MongoDB permits one text index per collection, so Phase 9 must rehearse replacement against a backup and verify explain plans, index size, and rollback. Order status-history, shipment timestamp and queue indexes also need production-like review.
+- Other Phase 9 blockers: reconcile all historical commitments and reserved-balance differences; verify tax configuration, transaction-capable Atlas setup, deployment secrets and Cloudinary, private tracking log/referrer behavior, recovery procedure and live end-to-end flows. Do not infer historical shipments/reservations or enable expanded checkout for shoppers until these are resolved.
+- Phase 8 remains local only. Do not deploy, modify production inventory, commit without the project gate approval, or start Phase 9 from this handoff. Phase 10 visual redesign requires a separate owner discussion.
+
 ### Current Phase 7 handoff (2026-12-22)
 
 - Starting branch was `main`; `.git/refs/heads/main` was `3ac9c6ce053f867c76d7bdc53bc7eae51794bc51`, newer than the Phase 6 handoff's `64800423`. The intervening commits contain Phase 6. No Phase 7 commit or deployment was made. Git is installed at `C:\Users\7cost\AppData\Local\Programs\Git\cmd\git.exe`; working-tree status and `git diff --check` were verified with a command-scoped safe-directory setting.

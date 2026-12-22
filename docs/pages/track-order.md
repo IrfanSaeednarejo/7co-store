@@ -1,5 +1,7 @@
 # Track Order
 
+Phase 8: The tracking detail offers a copyable private link, keeps the reference selectable, and explains that received returned units are under staff review. Keyboard submission and reduced-motion mobile tracking are covered by the local browser suite. Lost references require staff-assisted handling under the private procedure in `docs/DEPLOYMENT.md`; no public identity lookup is available.
+
 ## Purpose and route
 Customers enter their private bearer reference at `/track-order` and view `/track-order/[reference]`.
 

@@ -1,5 +1,18 @@
 # Sevenco Store deployment
 
+## Phase 8 handoff to Phase 9 — do not execute in this phase
+
+The Phase 8 application remains local only. Before production rollout, take a verified database backup and rehearse against a transaction-capable nonproduction replica set. Inventory and order records must not be auto-repaired.
+
+1. Open `/admin/reconciliation` with an authorized staff session. Export or record the full counts and investigate every unverified SKU, reserved-balance difference, and open legacy commitment. The page shows only the first 100 examples per section; use filtered inventory and order views to continue when counts exceed the sample.
+2. For each unverified SKU, physically count units and use the protected opening-balance workflow with a documented reason. Treat legacy `inventory.quantity` only as a candidate, never an authoritative count.
+3. For each reserved-balance discrepancy, compare Product reserved units with active per-order allocations and movement history. Identify the specific missing or excess commitment and obtain owner approval for a documented corrective procedure before any stock write. Never synthesize allocations or reset the Product balance merely to clear the indicator.
+4. For each open legacy order, have staff determine the actual customer commitment and physical stock impact from source records. Do not infer a shipment, reservation, cancellation or delivery status. Record the resolution outside automated migration until the owner approves a case-specific action.
+5. Review existing MongoDB Product text indexes. Phase 8 changes the text key to include SKU and specification values. A collection allows one text index; plan an explicit replacement with a tested rollback window, query plan check and no shopper traffic before deploying the new code. Verify the new OrderRequest compound index and existing Shipment/InventoryReservation join indexes.
+6. Rehearse dispatch/cancel races, return recovery, report date boundaries and private tracking header/log behavior in the nonproduction replica set. Only then consider enabling the expanded checkout for real shoppers in Phase 9.
+
+If a customer loses a private order reference, staff may use their existing protected order queue and verified offline records to investigate. Do not offer public email, phone or name lookup, and do not disclose an order or reference until staff follow an owner-approved identity-verification procedure. No such procedure is automated here.
+
 **Phase 7 hold:** Shipment and private tracking are under local verification. Do not deploy or enable the expanded workflow for real shoppers in this phase. Before a later rollout, reconcile historical open commitments and aggregate active reservations against Product balances, verify transaction-capable MongoDB and unique shipment indexes, review tracking rate limits and edge log handling, and rehearse dispatch/cancel and return recovery in a nonproduction replica set. Legacy orders receive no synthetic shipment or reservation; staff need an approved reconciliation process for outstanding commitments. No production records were changed here.
 
 **Phase 6 rollout gate:** Transactional reservations and cancellation are local implementation only. Do not deploy or enable real shoppers in this phase. Before any later rollout, back up the database, ensure MongoDB transactions are supported, reconcile each SKU opening balance, compare every nonzero Product reserved balance against active reservation records, and have staff review outstanding pre-Phase-6 order commitments. Do not infer reservations for historical orders or reset mismatches silently. Rehearse the rollout and rollback in a verification environment. Phase 7 still needs dispatch consumption, shipment and returns.

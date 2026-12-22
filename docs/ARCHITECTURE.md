@@ -1,5 +1,11 @@
 # Architecture
 
+## Phase 8 read paths
+
+Anonymous cart refresh sends at most 20 `{id,slug}` pairs per request through a same-origin Next relay to a single indexed Product read. Larger carts use sequential batches. Comparison persists only up to three slugs and reads current public product details; it never duplicates checkout validation. Catalog search combines exact SKU/name and weighted text results with active brand/category name matches and stable sort keys.
+
+Admin inventory filters and summary run as MongoDB aggregation stages. Reconciliation joins Product with active reservations inside MongoDB and returns counts plus bounded examples. Awaiting-preparation counts use a Product-independent OrderRequest-to-Shipment join instead of a global Shipment ID list. Reporting aggregates order snapshots, status events, shipment timestamps, returns and current active reservations. All admin routes remain behind `requireAdmin`.
+
 ## Phase 7 shipment transactions
 `Shipment.orderId` is unique. A managed confirmed order can create one preparing shipment after active reservations and aggregate product balances are verified. Dispatch is one MongoDB transaction over Shipment, OrderRequest, Product, InventoryReservation and InventoryMovement. Each item decrements physical and reserved stock, marks its allocation consumed and writes a line movement. The guarded shipment revision/status write is the operation's commit witness; a repeated mutation ID is looked up before another deduction and after uncertain commit. No courier calls occur in the transaction.
 

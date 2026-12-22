@@ -1,5 +1,7 @@
 # Cart page and drawer
 
+Phase 8: Verification uses bounded 20-product batches through `POST /api/cart/verify` and `POST /api/v1/products/verify`. Large carts are checked in sequential batches. The response contains public current price, availability, quantity limit and image data. Checkout remains the transactional authority.
+
 Phase 5: Both cart surfaces fetch the public delivery quote and show merchandise subtotal, once-per-order Pakistan delivery fee and estimated total only when every item is valid and current. Missing pricing blocks checkout navigation and offers refresh. A zero configured fee displays as free. Current product price acknowledgement and inventory availability remain in force.
 
 ## Purpose and routes

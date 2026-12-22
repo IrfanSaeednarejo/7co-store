@@ -2,6 +2,15 @@ import { z } from "zod";
 import { objectIdSchema } from "./orders.js";
 
 export const ShipmentStatusSchema = z.enum(["preparing", "dispatched", "in-transit", "delivered", "delivery-failed", "returned"]);
+export const ShipmentQueueQuerySchema = z.strictObject({
+  q: z.string().trim().toUpperCase().max(100).optional(),
+  status: z.preprocess((value) => value === "" ? undefined : value, z.enum(["preparing", "dispatched", "in-transit", "delivered", "delivery-failed", "returned", "cancelled"]).optional()),
+  returns: z.preprocess((value) => value === "" ? undefined : value, z.enum(["partial", "complete"]).optional()),
+  from: z.preprocess((value) => value === "" ? undefined : value, z.iso.date().optional()),
+  to: z.preprocess((value) => value === "" ? undefined : value, z.iso.date().optional()),
+  sort: z.enum(["newest", "oldest"]).default("newest"),
+  page: z.string().regex(/^\d{1,7}$/).transform(Number).pipe(z.number().int().min(1).max(1000000)).default(1),
+}).refine(({ from, to }) => !from || !to || from <= to, { path: ["to"], message: "End date must follow start date." });
 export const ShipmentPreparationSchema = z.strictObject({
   mutationId: z.uuid({ version: "v4" }),
   method: z.enum(["courier", "manual"]),

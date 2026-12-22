@@ -1,5 +1,15 @@
 # Data model
 
+## Phase 8 read models and indexes
+
+No stock balance is persisted for search or reports. Inventory list/summary compute available units from `inventory.physicalStock - inventory.reservedStock` in MongoDB. Reconciliation joins active InventoryReservation rows by indexed `productId`, compares their summed quantity to the Product reserved balance, and separately lists unresolved legacy orders. All views are read-only.
+
+Product text search now indexes name, SKU, descriptions and existing specification values with SKU/name weights. A separate `{status,name,_id}` index supports exact-name matching. `OrderRequest` gains `{status,reservationManaged,submittedAt,_id}` for the confirmed-order preparation join. The existing unique `Shipment.orderId` and reservation `{productId,status,createdAt}` indexes support the joins. A production text-index replacement must be reviewed and rehearsed in Phase 9; an existing MongoDB collection permits only one text index.
+
+Order status history and Shipment event timestamps gain reporting indexes; Shipment `updatedAt` plus `_id` supports stable queue sorting. Phase 9 should review index size and actual explain plans on production-like data before rollout.
+
+Reporting reads immutable `subtotalPaisa`, `deliveryFeePaisa`, and `totalPaisa` snapshots. Missing historical delivery fees remain unknown. No revenue or payment model is introduced.
+
 ## Phase 7 shipment and return records
 `Shipment` has a unique `orderId`, status (`preparing`, `dispatched`, `in-transit`, `delivered`, `delivery-failed`, `returned`, or cancellation of preparation), courier/manual method and details, timestamps, revision, attributed mutation events and embedded inspected return receipts. Courier and tracking details are recorded at preparation; manual delivery has its own details. Internal notes and failure reasons are staff-only. One shipment covers all immutable order item snapshots.
 

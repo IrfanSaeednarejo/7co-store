@@ -1,5 +1,7 @@
 # Catalog
 
+Phase 8: Search checks exact SKU and name, indexed product text including existing specification values, and active brand/category name prefixes. Punctuation is normalized; a query containing no searchable characters returns no results. Cards expose comparison selection. URL-backed filters, sorting and pagination remain intact. Text-index replacement requires a reviewed Phase 9 migration before production rollout.
+
 ## Purpose and route
 Let shoppers search, filter, sort, and page through active watches. Route: `/catalog`; query parameters encode shareable state.
 

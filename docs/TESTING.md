@@ -1,5 +1,11 @@
 # Testing strategy and definition of done
 
+## Phase 8 local gates
+
+Run `npm run test:workflow` against a local replica set for exact SKU/name/specification and taxonomy discovery, special-character handling, combined filters, 20-item cart validation bound, archived products, 120-SKU MongoDB inventory paging, read-only discrepancy and legacy reporting, amount aggregates, date rejection, empty periods and authorization. Run the expanded `node scripts/local-e2e.mjs` for three-watch comparison, limit, missing published product, mobile reduced motion, cart/checkout, staff reconciliation/reporting pages, dashboard links, and Phase 4–7 lifecycle. Run the existing inventory, delivery, reservation and shipment suites plus lint, strict typecheck, build and `git diff --check`.
+
+Performance measurements from the workflow suite are local wall-clock API timings on synthetic records, not production latency. Keep the raw measurement and dataset size in PROGRESS. The old cart verification used one request per distinct line; the new path uses one request per 20 lines. Inventory no longer transfers all matching products to application memory. Exact search and aggregation may still need production index/query-plan review, especially after replacing the Product text index.
+
 ## Phase 7 local gates
 Build shared/server/client, set `SEVENCO_MONGOD` to a local MongoDB 8.0 executable, then run `npm run test:shipment`. The suite uses a temporary single-node replica set and synthetic staff, products and orders. It checks dispatch accounting, duplicate/concurrent mutations, rollback, cancellation competition, delivery, failure, reattempt, inspected sellable and damaged returns, limits, authorization, tracking privacy and historical orders. Run `npm run test:inventory`, `npm run test:delivery`, `npm run test:reservation`, `node scripts/local-e2e.mjs`, `npm run lint`, `npm run typecheck`, `npm run build` and `git diff --check`. Record each actual result; a build does not substitute for browser or transaction verification.
 

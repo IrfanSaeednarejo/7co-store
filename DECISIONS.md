@@ -2,6 +2,14 @@
 
 ## Accepted context
 
+### D-015: Phase 8 workflow optimization
+- Status: Owner approved Phase 8 implementation and delegated reasonable defaults through Phase 9; no deployment or production reconciliation is authorized in Phase 8.
+- Comparison stores at most three public product slugs in local browser storage and refreshes current public details. Missing specifications remain explicitly unspecified.
+- Cart batch verification is advisory and bounded to 20 products per request. Checkout remains the sole authoritative pricing and reservation transaction.
+- Inventory listing and summary calculate derived availability in MongoDB. Reconciliation reporting is read-only; staff investigate differences and historical commitments without inferred or automatic stock changes.
+- Operational reports use accepted order snapshots and recorded events, with Pakistan calendar date filters. Requested value is never described as collected revenue. Unknown legacy delivery charges remain separate.
+- The existing design language is retained. Phase 10 owns visual redesign.
+
 ### D-014: Phase 7 managed shipment and return lifecycle
 - Status: Owner approved implementation through Phase 7; local verification only. No production rollout or Phase 8 work is authorized here.
 - One shipment represents the whole managed order. Preparation requires a confirmed order and valid active allocations. Courier preparation records carrier and tracking number; manual preparation records staff delivery details. Internal notes remain protected.

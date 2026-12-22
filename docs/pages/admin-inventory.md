@@ -1,5 +1,7 @@
 # Admin Inventory
 
+Phase 8: Listing filters, status calculation, sorting, count and pagination run in MongoDB; only the selected page is projected into Node. Summary totals use a MongoDB group aggregation. Reconciliation exceptions have a separate protected read-only page; see `admin-reconciliation.md`.
+
 Phase 6: The detail page includes recent per-order allocations, links to protected order details and an explicit warning when the Product reserved balance differs from active reservation units. Reservation and release movements show related order references. Staff adjustment still cannot reduce physical below reserved. Allocation discrepancy is reported for investigation, never silently repaired.
 
 ## Purpose and route

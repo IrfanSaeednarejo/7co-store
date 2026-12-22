@@ -1,5 +1,7 @@
 # Admin shipments
 
+Phase 8: Queue filters include PKT last-update dates, oldest/newest sort and partial/full return status. Awaiting-preparation counts use a database join instead of loading all shipment IDs. The preparation list remains capped at 200 oldest orders and displays that limit.
+
 ## Purpose and route
 Staff manage one whole-order shipment and inspected returns. Routes: `/admin/shipments`, `/admin/shipments/new?order=…`, `/admin/shipments/[id]`.
 
