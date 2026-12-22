@@ -1,5 +1,12 @@
 # Data model
 
+## Phase 7 shipment and return records
+`Shipment` has a unique `orderId`, status (`preparing`, `dispatched`, `in-transit`, `delivered`, `delivery-failed`, `returned`, or cancellation of preparation), courier/manual method and details, timestamps, revision, attributed mutation events and embedded inspected return receipts. Courier and tracking details are recorded at preparation; manual delivery has its own details. Internal notes and failure reasons are staff-only. One shipment covers all immutable order item snapshots.
+
+Reservations gain `consumed` status, consumption timestamp and unique line mutation identity. Active allocations alone contribute to Product reserved stock. Dispatch movements link the order reference and reservation; return movements also link the inspected receipt ID. A return receipt records mutation identity, reason, actor, time and per-item received, sellable, unsellable and inspection outcome. Cumulative received units cannot exceed the immutable dispatched quantity. Product stock remains authoritative; every movement keeps before/after physical and reserved balances plus inventory revision.
+
+Shipment states and allowed transitions: `confirmed order → preparing → dispatched`; dispatched can become `in-transit`, `delivered`, or `delivery-failed`; in-transit can become delivered or delivery-failed; delivery-failed can return to in-transit only before any return receipt. Full inspected return becomes `returned`; partial returns retain the current delivery outcome. Delivery fulfills the order. Pre-dispatch cancellation closes preparation; post-dispatch cancellation is rejected. Legacy orders lack reservations and shipments and are never automatically migrated.
+
 ## Phase 6 allocation model
 `InventoryReservation` records one unique `(orderId, productId)` allocation with SKU snapshot, positive safe-integer quantity, active or released state, creation and optional release timestamps/reason and mutation IDs. The Product document remains the balance authority; the sum of active reservations must match `inventory.reservedStock`. Checkout and cancellation check this accounting relation and reject discrepancies for staff investigation. There is no automatic expiration or Phase 6 consumed state. The model and indexes support a future Phase 7 consumption transition.
 

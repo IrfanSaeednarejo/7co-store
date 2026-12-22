@@ -1,5 +1,19 @@
 # REST API plan
 
+## Phase 7 shipment and tracking routes
+All `/api/v1/admin` routes require the existing staff session; writes also require exact Origin and CSRF. Mutations use UUID `mutationId`, compare expected revision and recover matching committed retries. Conflicting mutation reuse or stale state returns 409.
+
+| Route | Purpose |
+|---|---|
+| `GET /admin/shipments`, `GET /admin/shipments/awaiting-preparation`, `GET /admin/shipments/metrics` | Protected paginated/searchable history, preparation queue and database-derived workload counts |
+| `GET /admin/shipments/:id` | Protected shipment, order snapshot, contact/delivery and allocations |
+| `POST /admin/orders/:id/shipment` | Prepare one confirmed managed shipment with courier or manual details |
+| `PATCH /admin/shipments/:id/status` | Dispatch, transit, delivered, failed or reattempt transition; dispatch and delivery are transactional |
+| `POST /admin/shipments/:id/returns` | Record physically received and inspected line quantities; restock sellable units transactionally |
+| `GET /orders/tracking/:reference` | Customer-safe tracking by full private reference only |
+
+Tracking returns reference, accepted summary, request status, shipment status, allowed courier fields, event times and aggregate returned quantity. It omits customer contact/address, staff actors, internal notes/failure reasons and database IDs. Unknown or invalid references return 404. Headers include no-store, no-referrer and noindex; tracking reads are rate limited.
+
 ## Phase 4 inventory endpoints
 
 All routes below are under `/api/v1/admin`, require an active staff session, and inherit origin/CSRF checks for writes. JSON uses the existing `{data,meta?}` / `{error}` envelopes. Response contracts live in `shared/src/inventory.ts`.

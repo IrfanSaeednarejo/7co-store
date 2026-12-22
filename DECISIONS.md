@@ -2,6 +2,14 @@
 
 ## Accepted context
 
+### D-014: Phase 7 managed shipment and return lifecycle
+- Status: Owner approved implementation through Phase 7; local verification only. No production rollout or Phase 8 work is authorized here.
+- One shipment represents the whole managed order. Preparation requires a confirmed order and valid active allocations. Courier preparation records carrier and tracking number; manual preparation records staff delivery details. Internal notes remain protected.
+- Dispatch atomically consumes every allocation, decreases physical and reserved units by the same quantity, and appends one movement per line. Available units remain unchanged. Ordinary cancellation is limited to before dispatch and closes an existing preparation in the same transaction.
+- Dispatched and in-transit shipments may be delivered or marked failed. Delivery fulfills the order without another stock change. Failure never restocks. A failed delivery may be reattempted before a return is recorded.
+- Staff may record multiple inspected return receipts within dispatched quantities. Each unit is either sellable or unsellable; only sellable units increase physical stock. Full return is a distinct shipment outcome. Partial returns retain the delivery outcome and remain visible for staff resolution. No refunds or payment processing are included.
+- The high-entropy order reference is a bearer credential for customer-safe tracking. Tracking omits contact, address, internal notes, staff actors and database IDs, and uses no-store, noindex, no-referrer and rate limits. Legacy orders receive no inferred shipment or stock operations.
+
 ### D-013: Phase 6 transactional reservation and cancellation
 - Status: Owner approved for Phase 6 implementation. No deployment or real-shopper enablement is authorized in this phase.
 - Cart additions do not allocate stock. A successful new order request reserves every item atomically; a shortage or any validation failure accepts none. Product `inventory.reservedStock` remains the authoritative aggregate and equals active per-order reservation records. Available stock is physical minus reserved.
@@ -89,3 +97,4 @@
 
 ## Deferred
 - Consider payments, customer accounts, reviews, or wishlists only after the current scope is approved and delivered.
+- Split shipments, partial dispatch, automatic courier integrations, automated messaging, refund processing, and customer account based reference recovery.

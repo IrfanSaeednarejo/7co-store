@@ -78,23 +78,27 @@ export const AdminOrdersResponseSchema = z.object({
 });
 export const AdminOrderResponseSchema = z.object({
   data: summary.extend({
+    shipmentId: objectIdSchema.nullable(),
+    shipmentStatus: z.string().nullable(),
     subtotalPaisa: money,
     deliveryFeePaisa: money.nullable(),
     deliveryPolicyRevision: z.number().int().positive().nullable(),
     taxInclusive: z.boolean().nullable(),
-    reservationStatus: z.enum(["legacy", "active", "released", "discrepancy"]),
+    reservationStatus: z.enum(["legacy", "active", "released", "consumed", "discrepancy"]),
     reservations: z.array(
       z.object({
         id: objectIdSchema,
         productId: objectIdSchema,
         sku: z.string(),
         quantity: z.number().int().positive(),
-        status: z.enum(["active", "released"]),
+        status: z.enum(["active", "released", "consumed"]),
         createdAt: z.iso.datetime(),
         createdMutationId: z.uuid(),
         releasedAt: z.iso.datetime().nullable(),
         releaseMutationId: z.uuid().nullable(),
         releaseReason: z.string().nullable(),
+        consumedAt: z.iso.datetime().nullable(),
+        consumeMutationId: z.string().nullable(),
       }),
     ),
     customer: z.object({ fullName: z.string(), email: z.string(), phone: z.string() }),

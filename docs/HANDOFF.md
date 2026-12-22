@@ -2,6 +2,14 @@
 
 ## Start here
 
+### Current Phase 7 handoff (2026-12-22)
+
+- Starting branch was `main`; `.git/refs/heads/main` was `3ac9c6ce053f867c76d7bdc53bc7eae51794bc51`, newer than the Phase 6 handoff's `64800423`. The intervening commits contain Phase 6. No Phase 7 commit or deployment was made. Git is installed at `C:\Users\7cost\AppData\Local\Programs\Git\cmd\git.exe`; working-tree status and `git diff --check` were verified with a command-scoped safe-directory setting.
+- Phase 7 source now includes `Shipment`, consumed reservation state, dispatch and return movements, transactional staff preparation/dispatch/delivery/failure/return endpoints, cancellation/preparation coordination, staff shipment pages, dashboard indicators and private customer tracking. See D-014 and the Phase 7 entries in API, DATA_MODEL, ARCHITECTURE and TESTING. Existing immutable order and pricing snapshots are preserved.
+- Phase 7 local verification passed on 2026-12-22: lint, strict TypeScript, production build, shipment/inventory/delivery/reservation integration suites, desktop/mobile browser regression and `git diff --check`. Results are recorded in PROGRESS. The working tree remains uncommitted; wait at the Phase 7 approval gate before Phase 8 or a commit.
+- Production blockers: reconcile each outstanding legacy order commitment and any unmatched reserved Product balance; do not infer a shipment for historical orders. Review tracking edge logs/rate limits and rehearse transaction recovery in a nonproduction replica set. No production records were touched; do not enable the expanded workflow for real shoppers.
+- Remaining phases: Phase 8 workflow optimization, Phase 9 production readiness/deployed verification, Phase 10 separate owner discussion for visual redesign. Stop after Phase 7 verification and approval gate; do not begin Phase 8 from this handoff.
+
 **Phase 6 update:** Transactional order allocation and cancellation were implemented and locally verified on synthetic replica-set data. D-013 and the Phase 6 progress, architecture, API, data model and testing entries describe the current source. The working tree retains uncommitted Phase 5 and 6 changes. Do not deploy or modify production records; staff must review historical open commitments and aggregate reservation mismatches before any future rollout. Phase 7 dispatch, shipment and returns are outstanding.
 
 **Phase 5 update:** Local delivery pricing is implemented without deployment. D-012 and the Phase 5 entries in PROGRESS, API, DATA_MODEL and TESTING describe the policy, checkout and historical compatibility. Authorized staff explicitly initialize the default policy; startup never does. Keep the expanded checkout off real shopper traffic until Phase 6 transactionally reserves stock. Deployment steps below are historical and do not authorize production changes in this phase.

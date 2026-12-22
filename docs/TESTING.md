@@ -1,5 +1,8 @@
 # Testing strategy and definition of done
 
+## Phase 7 local gates
+Build shared/server/client, set `SEVENCO_MONGOD` to a local MongoDB 8.0 executable, then run `npm run test:shipment`. The suite uses a temporary single-node replica set and synthetic staff, products and orders. It checks dispatch accounting, duplicate/concurrent mutations, rollback, cancellation competition, delivery, failure, reattempt, inspected sellable and damaged returns, limits, authorization, tracking privacy and historical orders. Run `npm run test:inventory`, `npm run test:delivery`, `npm run test:reservation`, `node scripts/local-e2e.mjs`, `npm run lint`, `npm run typecheck`, `npm run build` and `git diff --check`. Record each actual result; a build does not substitute for browser or transaction verification.
+
 ## Test layers
 - **Schema/unit:** shared Zod schemas, money formatting, filtering/query parsing, order-status transitions, and domain helpers.
 - **Server integration:** Express routes against an isolated test database; verify validation, authorization, search/pagination, server-calculated order totals, immutable snapshots, Cloudinary-signature limits, and safe errors.

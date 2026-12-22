@@ -1,5 +1,12 @@
 # Architecture
 
+## Phase 7 shipment transactions
+`Shipment.orderId` is unique. A managed confirmed order can create one preparing shipment after active reservations and aggregate product balances are verified. Dispatch is one MongoDB transaction over Shipment, OrderRequest, Product, InventoryReservation and InventoryMovement. Each item decrements physical and reserved stock, marks its allocation consumed and writes a line movement. The guarded shipment revision/status write is the operation's commit witness; a repeated mutation ID is looked up before another deduction and after uncertain commit. No courier calls occur in the transaction.
+
+Cancellation reads and closes a preparing shipment within its existing release transaction. Dispatch and cancellation write the same shipment and order state, so one competing transaction must conflict. Delivery changes Shipment and OrderRequest in one transaction. Return receipts, sellable stock increments, return movements and shipment history share a transaction. Every stock operation checks safe integer bounds and active-allocation aggregate accounting; discrepancies block operations.
+
+Public tracking projects an allowlist from OrderRequest and Shipment. The reference has 128 random bits and is treated as a bearer secret. The API and Next pages use no-store and no-referrer; the tracking API adds noindex and a tighter read limit. Customer-facing responses exclude staff attribution, internal reasons, contact/address, and database IDs.
+
 ## Monorepo layout
 - `client/`: Next.js App Router UI for public storefront and staff admin; TypeScript, Tailwind, strict mode.
 - `server/`: Express API; TypeScript, Mongoose, MongoDB; all business validation and authorization enforced here.

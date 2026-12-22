@@ -7,6 +7,7 @@ export * from "./admin-orders.js";
 export * from "./admin-catalog.js";
 export * from "./inventory.js";
 export * from "./delivery.js";
+export * from "./shipment.js";
 
 export const HealthDataSchema = z.object({
   status: z.literal("ok"),
