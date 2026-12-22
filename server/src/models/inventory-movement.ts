@@ -40,7 +40,8 @@ const movement = new Schema(
     at: { type: Date, required: true },
     revision: safe,
     relatedReference: String,
-    relatedReservationId: { type: Schema.Types.ObjectId, ref: "InventoryReservation" },
+    relatedReservationId: { type: Schema.Types.ObjectId, ref: "InventoryReservation", required: function(this: { type: string }) { return this.type === "dispatch" || this.type === "return"; } },
+    relatedReturnReceiptId: { type: Schema.Types.ObjectId, required: function(this: { type: string }) { return this.type === "return"; } },
   },
   { versionKey: false },
 );

@@ -18,6 +18,7 @@ import { OrderRequest } from "../models/order-request.js";
 import { Product } from "../models/catalog.js";
 import { InventoryReservation } from "../models/inventory-reservation.js";
 import { InventoryMovement } from "../models/inventory-movement.js";
+import { Shipment } from "../models/shipment.js";
 
 export const adminOrdersRouter = Router();
 const noOrder = () => new HttpError(404, "ADMIN_ORDER_NOT_FOUND", "Order request not found.");
@@ -80,6 +81,7 @@ function summary(
   };
 }
 async function toDetails(doc: OrderDetails) {
+  const shipment = doc.reservationManaged ? await Shipment.findOne({ orderId: doc._id }).select("_id status").lean() : null;
   const allocations = doc.reservationManaged
     ? await InventoryReservation.find({ orderId: doc._id })
         .sort({ productId: 1 })
@@ -94,11 +96,19 @@ async function toDetails(doc: OrderDetails) {
         ? allocations.every((record) => record.status === "released")
           ? "released"
           : "discrepancy"
-        : allocations.every((record) => record.status === "active")
+        : doc.status === "fulfilled"
+          ? allocations.every((record) => record.status === "consumed")
+            ? "consumed"
+            : "discrepancy"
+          : allocations.every((record) => record.status === "consumed")
+            ? "consumed"
+            : allocations.every((record) => record.status === "active")
           ? "active"
           : "discrepancy";
   return {
     ...summary(doc),
+    shipmentId: shipment?._id.toString() ?? null,
+    shipmentStatus: shipment?.status ?? null,
     reservationStatus,
     reservations: allocations.map((record) => ({
       id: record._id.toHexString(),
@@ -111,6 +121,8 @@ async function toDetails(doc: OrderDetails) {
       releasedAt: record.releasedAt?.toISOString() ?? null,
       releaseMutationId: record.releaseMutationId ?? null,
       releaseReason: record.releaseReason ?? null,
+      consumedAt: record.consumedAt?.toISOString() ?? null,
+      consumeMutationId: record.consumeMutationId ?? null,
     })),
     subtotalPaisa: doc.subtotalPaisa ?? doc.totalPaisa,
     deliveryFeePaisa: doc.deliveryFeePaisa ?? null,
@@ -218,6 +230,8 @@ adminOrdersRouter.patch("/orders/:id/status", async (request, response) => {
         const order = await OrderRequest.findById(id).select(detailFields).session(session).lean();
         if (!order) throw noOrder();
         if (order.status !== from) throw conflict();
+        const preparation = await Shipment.findOne({ orderId: order._id }).session(session);
+        if (preparation && preparation.status !== "preparing") throw conflict();
         if (order.reservationManaged) {
           const allocations = await InventoryReservation.find({ orderId: order._id })
             .sort({ productId: 1 })
@@ -335,6 +349,17 @@ adminOrdersRouter.patch("/orders/:id/status", async (request, response) => {
           { session, runValidators: true },
         );
         if (changed.modifiedCount !== 1) throw conflict();
+        if (preparation) {
+          const closed = await Shipment.updateOne(
+            { _id: preparation._id, status: "preparing", revision: preparation.revision },
+            { $set: { status: "cancelled" }, $inc: { revision: 1 }, $push: { events: {
+              mutationId, requestHash: createHash("sha256").update(`${mutationId}:cancel-preparation`).digest("hex"),
+              from: "preparing", to: "cancelled", actor, at: event.at,
+            } } },
+            { session, runValidators: true },
+          );
+          if (closed.modifiedCount !== 1) throw conflict();
+        }
       });
       const latest = await readDetails(id);
       if (!latest) throw noOrder();

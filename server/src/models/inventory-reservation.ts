@@ -12,12 +12,14 @@ const reservationSchema = new Schema(
       validate: Number.isSafeInteger,
       immutable: true,
     },
-    status: { type: String, required: true, enum: ["active", "released"], default: "active" },
+    status: { type: String, required: true, enum: ["active", "released", "consumed"], default: "active" },
     createdAt: { type: Date, required: true, immutable: true },
     createdMutationId: { type: String, required: true, immutable: true },
     releasedAt: Date,
     releaseMutationId: String,
     releaseReason: String,
+    consumedAt: Date,
+    consumeMutationId: String,
   },
   { versionKey: false },
 );
@@ -26,6 +28,7 @@ reservationSchema.index({ productId: 1, status: 1, createdAt: 1 });
 reservationSchema.index({ orderId: 1, status: 1 });
 reservationSchema.index({ createdMutationId: 1 }, { unique: true });
 reservationSchema.index({ releaseMutationId: 1 }, { unique: true, sparse: true });
+reservationSchema.index({ consumeMutationId: 1 }, { unique: true, sparse: true });
 reservationSchema.pre(["deleteOne", "deleteMany", "findOneAndDelete"], function () {
   throw new Error("Reservations cannot be deleted.");
 });

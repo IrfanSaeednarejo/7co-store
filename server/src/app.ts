@@ -15,6 +15,7 @@ import { adminOrdersRouter } from "./routes/admin-orders.routes.js";
 import { adminCatalogRouter } from "./routes/admin-catalog.routes.js";
 import { adminUploadsRouter } from "./routes/admin-uploads.routes.js";
 import { adminInventoryRouter } from "./routes/admin-inventory.routes.js";
+import { adminShipmentsRouter } from "./routes/admin-shipments.routes.js";
 import { deliveryRouter, adminDeliveryRouter } from "./routes/delivery.routes.js";
 import { requireAdmin } from "./auth/session.js";
 
@@ -76,6 +77,7 @@ app.use("/api/v1", deliveryRouter);
 app.use("/api/v1/admin/auth", adminAuthRouter);
 app.use("/api/v1/admin", requireAdmin);
 app.use("/api/v1/admin", adminOrdersRouter);
+app.use("/api/v1/admin", adminShipmentsRouter);
 app.use("/api/v1/admin", adminInventoryRouter);
 app.use("/api/v1/admin", adminDeliveryRouter);
 app.use("/api/v1/admin", adminCatalogRouter);

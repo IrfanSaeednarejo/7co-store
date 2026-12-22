@@ -1,6 +1,6 @@
 import { Router } from "express";
 import mongoose from "mongoose";
-import { CatalogImageSchema, CatalogQuerySchema, slugSchema } from "@sevenco/shared";
+import { CartVerificationRequestSchema, CatalogImageSchema, CatalogQuerySchema, slugSchema } from "@sevenco/shared";
 import { HttpError } from "../errors/http-error.js";
 import { Brand, Category, Product } from "../models/catalog.js";
 
@@ -124,6 +124,25 @@ catalogRouter.get("/products", async (request, response) => {
     data: products.map(catalogCard),
     meta: { page: currentPage, pageSize, totalPages, totalItems },
   });
+});
+
+catalogRouter.post("/products/verify", async (request, response) => {
+  const parsed = CartVerificationRequestSchema.safeParse(request.body);
+  if (!parsed.success) throw new HttpError(400, "INVALID_CART_VERIFICATION", "Check the selected watches.");
+  requireDatabase();
+  response.set("Cache-Control", "no-store");
+  const products = await Product.find({
+    _id: { $in: parsed.data.products.map(({ id }) => id) },
+    status: "active",
+  }).select("name slug pricePaisa images inventory").lean().maxTimeMS(5000);
+  const byId = new Map(products.map((product) => [product._id.toHexString(), product]));
+  response.json({ data: parsed.data.products.map(({ id, slug }) => {
+    const product = byId.get(id);
+    if (!product || product.slug !== slug) return { id, slug, state: "missing" };
+    const limit = quantityLimit(product.inventory);
+    return { id, slug, state: "ready", name: product.name, pricePaisa: product.pricePaisa,
+      available: limit > 0, quantityLimit: limit, image: publicImages(product.images)[0] ?? null };
+  }) });
 });
 
 catalogRouter.get("/products/:slug", async (request, response) => {

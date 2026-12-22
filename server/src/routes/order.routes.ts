@@ -13,6 +13,7 @@ import { Product } from "../models/catalog.js";
 import { OrderRequest } from "../models/order-request.js";
 import { InventoryReservation } from "../models/inventory-reservation.js";
 import { InventoryMovement } from "../models/inventory-movement.js";
+import { Shipment } from "../models/shipment.js";
 import { DeliveryPolicy } from "../models/delivery-policy.js";
 import { currentDeliveryPolicy } from "./delivery.routes.js";
 import { env } from "../config/env.js";
@@ -445,4 +446,44 @@ orderRouter.get("/orders/confirmation/:reference", async (request, response) => 
       items: items.map(({ name, pricePaisa, quantity }) => ({ name, pricePaisa, quantity })),
     },
   });
+});
+
+const trackingLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: env.NODE_ENV === "test" ? 1000 : 20,
+  standardHeaders: "draft-8",
+  legacyHeaders: false,
+  handler: (_request, _response, next) => next(new HttpError(429, "TRACKING_RATE_LIMITED", "Too many tracking requests. Try again later.")),
+});
+orderRouter.get("/orders/tracking/:reference", trackingLimit, async (request, response) => {
+  response.set("Cache-Control", "private, no-store");
+  response.set("Referrer-Policy", "no-referrer");
+  response.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  const parsed = OrderReferenceSchema.safeParse(request.params.reference);
+  if (!parsed.success) throw noMatch();
+  checkDatabase();
+  const order = await OrderRequest.findOne({ reference: parsed.data })
+    .select("reference status submittedAt reservationManaged currency subtotalPaisa deliveryFeePaisa totalPaisa items.name items.pricePaisa items.quantity")
+    .lean();
+  if (!order) throw noMatch();
+  const shipment = order.reservationManaged ? await Shipment.findOne({ orderId: order._id })
+    .select("status method courierName trackingNumber preparedAt dispatchedAt deliveredAt failedAt returnedAt events.to events.at returns.lines.received returns.lines.sellable returns.lines.unsellable -_id")
+    .lean() : null;
+  response.json({ data: {
+    reference: order.reference, requestStatus: order.status, submittedAt: order.submittedAt,
+    currency: order.currency, subtotalPaisa: order.subtotalPaisa ?? order.totalPaisa,
+    deliveryFeePaisa: order.deliveryFeePaisa ?? null, totalPaisa: order.totalPaisa,
+    items: order.items.map(({ name, pricePaisa, quantity }) => ({ name, pricePaisa, quantity })),
+    shipment: shipment ? {
+      status: shipment.status === "cancelled" ? "cancelled" : shipment.status,
+      method: shipment.method,
+      courierName: shipment.method === "courier" && shipment.dispatchedAt ? shipment.courierName : null,
+      trackingNumber: shipment.method === "courier" && shipment.dispatchedAt ? shipment.trackingNumber : null,
+      preparedAt: shipment.preparedAt, dispatchedAt: shipment.dispatchedAt ?? null,
+      deliveredAt: shipment.deliveredAt ?? null, failedAt: shipment.failedAt ?? null,
+      returnedAt: shipment.returnedAt ?? null,
+      returnedUnits: shipment.returns.reduce((sum, receipt) => sum + receipt.lines.reduce((lineSum, line) => lineSum + line.received, 0), 0),
+      events: shipment.events.map((event) => ({ status: event.to, at: event.at })),
+    } : null,
+  } });
 });
