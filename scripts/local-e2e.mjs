@@ -116,6 +116,8 @@ try {
   const { CatalogAsset } = await import("../server/dist/models/catalog-asset.js");
   const { OrderRequest } = await import("../server/dist/models/order-request.js");
   const { InventoryMovement } = await import("../server/dist/models/inventory-movement.js");
+  const { DeliveryPolicy, DeliveryPolicyChange } =
+    await import("../server/dist/models/delivery-policy.js");
   const { hashPassword } = await import("../server/dist/auth/password.js");
   await Promise.all(
     [
@@ -128,12 +130,24 @@ try {
       CatalogAsset,
       OrderRequest,
       InventoryMovement,
+      DeliveryPolicy,
+      DeliveryPolicyChange,
     ].map((model) => model.init()),
   );
   await AdminUser.create({
     email,
     displayName: "Review Staff",
     passwordHash: await hashPassword(password),
+  });
+  await DeliveryPolicy.create({
+    _id: "default",
+    deliveryFeePaisa: 25000,
+    currency: "PKR",
+    supportedCountry: "Pakistan",
+    taxInclusive: true,
+    revision: 1,
+    updatedAt: new Date(),
+    updatedBy: "Synthetic setup",
   });
 
   api = await new Promise((resolve) => {
@@ -340,7 +354,6 @@ try {
       ["Phone number", "+92 300 555 0102"],
       ["Street address", "123 Example Lane"],
       ["City", "Karachi"],
-      ["Country", "Pakistan"],
     ]) {
       await page.getByLabel(new RegExp("^" + label)).fill(value);
     }
@@ -365,7 +378,9 @@ try {
     assert.equal(await OrderRequest.countDocuments(), before + 1);
     const receipt = (await (await fetch(apiBase + "/orders/confirmation/" + reference)).json())
       .data;
-    assert.equal(receipt.totalPaisa, 3450025);
+    assert.equal(receipt.subtotalPaisa, 3450025);
+    assert.equal(receipt.deliveryFeePaisa, 25000);
+    assert.equal(receipt.totalPaisa, 3475025);
     assert(!Object.hasOwn(receipt, "customer"));
     assert.equal(await page.getByText("review-shopper@example.test").count(), 0);
     assert.equal(
@@ -395,9 +410,58 @@ try {
     );
   }
 
+  stage = "Delivery settings and stale shopper quote";
+  const staleShopper = await context(390, "reduce");
+  const stalePage = await staleShopper.newPage();
+  stalePage.setDefaultTimeout(11000);
+  await stalePage.goto(web + "/catalog");
+  await stalePage.getByRole("link", { name: /Meridian Review Watch/ }).click();
+  await stalePage.getByRole("button", { name: "Add to cart" }).click();
+  await stalePage
+    .getByRole("dialog", { name: "Your cart" })
+    .getByRole("link", { name: "View cart" })
+    .click();
+  await stalePage.getByRole("link", { name: "Continue to checkout" }).click();
+  await stalePage.getByText("PKR 250", { exact: true }).first().waitFor();
+  for (const [label, value] of [
+    ["Full name", "Stale Shopper"],
+    ["Email address", "stale@example.test"],
+    ["Phone number", "+92 300 555 0199"],
+    ["Street address", "456 Example Lane"],
+    ["City", "Lahore"],
+  ]) {
+    await stalePage.getByLabel(new RegExp("^" + label)).fill(value);
+  }
+  await admin.goto(web + "/admin/settings/delivery");
+  await admin.getByLabel("Delivery fee (PKR)").fill("300.00");
+  await admin.getByLabel("Change reason").fill("Synthetic delivery browser test");
+  await admin.getByRole("button", { name: "Save delivery fee" }).click();
+  await admin.getByText("Delivery pricing saved.", { exact: false }).waitFor();
+  const staleCount = await OrderRequest.countDocuments();
+  await stalePage.getByRole("button", { name: "Submit order request" }).click();
+  await stalePage.getByRole("button", { name: "Accept updated delivery charge" }).waitFor();
+  assert.equal(await OrderRequest.countDocuments(), staleCount);
+  await stalePage.getByRole("button", { name: "Accept updated delivery charge" }).click();
+  await stalePage.getByRole("button", { name: "Submit order request" }).click();
+  await stalePage.waitForURL("**/order-confirmation/SV-*");
+  const staleReference = stalePage.url().split("/").at(-1);
+  const staleReceipt = (
+    await (await fetch(apiBase + "/orders/confirmation/" + staleReference)).json()
+  ).data;
+  assert.equal(staleReceipt.deliveryFeePaisa, 30000);
+  assert.equal(staleReceipt.totalPaisa, 3480025);
+  await admin.goto(web + "/admin/orders?q=" + staleReference);
+  await admin.getByRole("link", { name: staleReference, exact: true }).click();
+  await admin.getByText("Accepted order total").waitFor();
+  await staleShopper.close();
+  console.log(
+    "Mobile stale delivery quote, explicit acknowledgement, settings update and admin pricing passed.",
+  );
+
   stage = "Archive and sign-out";
   await admin.goto(web + "/admin/products?q=E2E-001");
   await admin.getByRole("button", { name: "Archive", exact: true }).click();
+  await admin.getByRole("dialog", { name: "Archive Meridian Review Watch?" }).waitFor();
   await admin.getByRole("dialog").getByRole("button", { name: "Confirm archive" }).click();
   await admin
     .getByRole("list", { name: "Products" })
