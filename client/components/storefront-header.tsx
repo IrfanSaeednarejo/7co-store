@@ -25,6 +25,9 @@ export function StorefrontHeader() {
           >
             Watches
           </Link>
+          <Link href="/track-order" className="inline-flex min-h-11 items-center px-3 text-sm text-secondary hover:text-primary">
+            Track Order
+          </Link>
           <CartTrigger />
         </nav>
       </div>
@@ -51,6 +54,7 @@ export function StorefrontFooter() {
           <Link href="/cart" className="inline-flex min-h-11 items-center hover:underline">
             Cart
           </Link>
+          <Link href="/track-order" className="inline-flex min-h-11 items-center hover:underline">Track Order</Link>
         </nav>
       </div>
     </footer>

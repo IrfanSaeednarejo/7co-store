@@ -27,7 +27,7 @@ export function OrderActions({
   id: string;
   current: OrderStatus;
   reservationManaged: boolean;
-  reservationStatus: "legacy" | "active" | "released" | "discrepancy";
+  reservationStatus: "legacy" | "active" | "released" | "consumed" | "discrepancy";
   csrfToken: string;
 }) {
   const router = useRouter();
@@ -40,7 +40,7 @@ export function OrderActions({
   const [feedback, setFeedback] = useState("");
   const next = orderTransitions[current].filter(
     (status) =>
-      !(reservationManaged && status === "fulfilled") && reservationStatus !== "discrepancy",
+      !(reservationManaged && status === "fulfilled") && reservationStatus !== "discrepancy" && reservationStatus !== "consumed",
   );
   const [selectedStatus, setSelectedStatus] = useState<OrderStatus | undefined>(next[0]);
   const busy = Boolean(request) || updating;

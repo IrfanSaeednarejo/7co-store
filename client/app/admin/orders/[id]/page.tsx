@@ -171,6 +171,10 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
             reservationStatus={order.reservationStatus}
             csrfToken={session.session.csrfToken}
           />
+          {order.shipmentId ? <Link href={`/admin/shipments/${order.shipmentId}`} className="inline-flex min-h-11 items-center text-accent underline">Manage shipment: {order.shipmentStatus}</Link>
+            : order.status === "confirmed" && order.reservationManaged && order.reservationStatus === "active"
+              ? <Link href={`/admin/shipments/new?order=${id}`} className="inline-flex min-h-11 items-center text-accent underline">Prepare shipment</Link>
+              : null}
           <section
             aria-labelledby="allocation-title"
             className="rounded-card border border-interactive bg-surface p-4 sm:p-5"
@@ -185,6 +189,8 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                   ? "Active reservations remain allocated during review and confirmation."
                   : order.reservationStatus === "released"
                     ? "Reservations were released on cancellation."
+                    : order.reservationStatus === "consumed"
+                      ? "Reservations were consumed at dispatch. Physical stock was reduced."
                     : "Reservation records need staff investigation before further processing."}
             </p>
             {order.reservations.length > 0 && (
@@ -210,11 +216,16 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
                           </time>
                         </>
                       )}
+                      {allocation.consumedAt && (
+                        <> · Dispatched <time dateTime={allocation.consumedAt}>{adminDate(allocation.consumedAt)}</time></>
+                      )}
                     </p>
                     {allocation.releaseReason && <p>Release reason: {allocation.releaseReason}</p>}
                     <p className="break-all font-mono text-xs text-secondary">
                       Movement:{" "}
-                      {allocation.status === "released"
+                      {allocation.status === "consumed"
+                        ? allocation.consumeMutationId
+                        : allocation.status === "released"
                         ? allocation.releaseMutationId
                         : allocation.createdMutationId}
                     </p>

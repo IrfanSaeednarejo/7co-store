@@ -143,6 +143,7 @@ export function AdminWorkspace({
                 >
                   Orders
                 </Link>
+                <Link href="/admin/shipments" aria-current={pathname.startsWith("/admin/shipments") ? "page" : undefined} className="inline-flex min-h-11 items-center text-sm aria-[current=page]:text-accent hover:underline">Shipments</Link>
                 {["Products", "Inventory", "Categories", "Brands"].map((label) => {
                   const href = `/admin/${label.toLowerCase()}`;
                   return (

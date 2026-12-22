@@ -99,6 +99,7 @@ export default async function ConfirmationPage({
                   </>
                 )}
               </section>
+              <Link href={`/track-order/${encodeURIComponent(result.order.reference)}`} className="mb-6 inline-flex min-h-11 items-center text-accent underline">Track this order</Link>
             </>
           )}
           <Link

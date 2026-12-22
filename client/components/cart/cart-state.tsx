@@ -6,7 +6,7 @@ import { parseCart, readCartSnapshot, subscribeToCart } from "../../lib/cart-han
 import { Button } from "../ui/primitives";
 import { CartContents } from "./cart-contents";
 import { CartContext, listingSchema, useCart, type CartState, type Listing } from "./cart-context";
-import { PublicDeliveryQuoteResponseSchema, type DeliveryQuote } from "@sevenco/shared";
+import { CartVerificationResponseSchema, PublicDeliveryQuoteResponseSchema, type DeliveryQuote } from "@sevenco/shared";
 
 function readLines(snapshot: string | null | undefined): Pick<CartState, "lines" | "storage"> {
   if (snapshot === undefined) return { lines: [], storage: "loading" };
@@ -15,18 +15,6 @@ function readLines(snapshot: string | null | undefined): Pick<CartState, "lines"
     return { lines: parseCart(snapshot), storage: "ready" };
   } catch {
     return { lines: [], storage: "invalid" };
-  }
-}
-
-async function loadListing(id: string, slug: string, signal: AbortSignal): Promise<Listing> {
-  try {
-    const response = await fetch(`/api/cart/products/${encodeURIComponent(slug)}`, { signal });
-    if (response.status === 404) return { state: "missing" };
-    if (!response.ok) return { state: "error" };
-    const data = listingSchema.parse(await response.json());
-    return data.id === id ? { state: "ready", data } : { state: "missing" };
-  } catch {
-    return { state: "error" };
   }
 }
 
@@ -68,16 +56,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
     const products: [string, string][] = JSON.parse(productKey);
     void (async () => {
       const listings: Record<string, Listing> = {};
-      // Bound concurrent fetches for carts with many distinct watches.
-      for (let offset = 0; offset < products.length; offset += 6) {
+      // Each request is bounded to 20 public product identifiers.
+      for (let offset = 0; offset < products.length; offset += 20) {
         if (controller.signal.aborted) return;
-        const batch = products.slice(offset, offset + 6);
-        for (const [id, listing] of await Promise.all(
-          batch.map(
-            async ([id, slug]) => [id, await loadListing(id, slug, controller.signal)] as const,
-          ),
-        )) {
-          listings[id] = listing;
+        const batch = products.slice(offset, offset + 20);
+        try {
+          const response = await fetch("/api/cart/verify", { method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ products: batch.map(([id, slug]) => ({ id, slug })) }), signal: controller.signal });
+          if (!response.ok) throw new Error("Cart verification unavailable");
+          const checked = CartVerificationResponseSchema.parse(await response.json()).data;
+          for (const [id, slug] of batch) {
+            const item = checked.find((entry) => entry.id === id && entry.slug === slug);
+            if (!item) listings[id] = { state: "error" };
+            else if (item.state === "missing") listings[id] = { state: "missing" };
+            else {
+              const data = listingSchema.safeParse(item);
+              listings[id] = data.success ? { state: "ready", data: data.data } : { state: "error" };
+            }
+          }
+        } catch {
+          if (controller.signal.aborted) return;
+          for (const [id] of batch) listings[id] = { state: "error" };
         }
       }
       if (!controller.signal.aborted) setResult({ key, listings });

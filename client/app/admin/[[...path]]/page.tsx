@@ -9,6 +9,7 @@ import { AdminUnavailable } from "../../../components/admin/order-ui";
 import { RetryAdmin } from "../../../components/admin/retry";
 import { getAdminDashboard } from "../../../lib/admin-orders";
 import { getInventorySummary } from "../../../lib/admin-inventory";
+import { readStaffApi } from "../../../lib/admin-shipments";
 import { OrderStatusSchema, orderStatusLabels } from "@sevenco/shared";
 
 export const metadata: Metadata = { title: "Staff workspace" };
@@ -21,7 +22,7 @@ export default async function ProtectedAdmin({ params }: { params: Promise<{ pat
   if (current.status === "unavailable")
     return <AdminUnavailable destination={adminLoginPath(destination)} />;
   if (path?.length) notFound();
-  const [dashboard, inventory] = await Promise.all([getAdminDashboard(), getInventorySummary()]);
+  const [dashboard, inventory, shipments] = await Promise.all([getAdminDashboard(), getInventorySummary(), readStaffApi<{ newOrders: number; awaitingPreparation: number; awaitingDispatch: number; dispatched: number; inTransit: number; exceptions: number; delivered: number; oldestPendingReservationMinutes: number | null }>("shipments/metrics")]);
   if (dashboard.status === "signed-out") redirect(adminLoginPath(destination));
   return (
     <AdminWorkspace initial={current.session}>
@@ -59,6 +60,18 @@ export default async function ProtectedAdmin({ params }: { params: Promise<{ pat
             <RetryAdmin />
           </StatusPanel>
         )}
+      </section>
+      <section aria-labelledby="shipment-workload" className="mt-8">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-4"><h2 id="shipment-workload" className="text-lg font-semibold">Delivery operations</h2><Link href="/admin/shipments" className="text-accent underline">Manage shipments</Link></div>
+        {shipments.status === "ready" ? <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{([
+          ["New requests", shipments.data.newOrders, "/admin/orders?status=new"],
+          ["Awaiting preparation", shipments.data.awaitingPreparation, "/admin/shipments"],
+          ["Awaiting dispatch", shipments.data.awaitingDispatch, "/admin/shipments?status=preparing"],
+          ["Dispatched", shipments.data.dispatched, "/admin/shipments?status=dispatched"],
+          ["In transit", shipments.data.inTransit, "/admin/shipments?status=in-transit"],
+          ["Delivery exceptions", shipments.data.exceptions, "/admin/shipments?status=delivery-failed"],
+          ["Delivered", shipments.data.delivered, "/admin/shipments?status=delivered"],
+        ] as const).map(([label, count, href]) => <li key={label}><Link href={href} className="block rounded-card border border-interactive bg-surface p-4"><span className="block text-sm text-secondary">{label}</span><span className="mt-2 block text-xl tabular-nums">{count}</span></Link></li>)}<li className="rounded-card border border-interactive bg-surface p-4"><span className="block text-sm text-secondary">Oldest pending reservation</span><span className="mt-2 block text-xl tabular-nums">{shipments.data.oldestPendingReservationMinutes === null ? "None" : `${shipments.data.oldestPendingReservationMinutes} min`}</span></li></ul> : <StatusPanel title="Shipment indicators unavailable" error><RetryAdmin /></StatusPanel>}
       </section>
       <section aria-labelledby="inventory-workload" className="mt-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-4">

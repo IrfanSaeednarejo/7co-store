@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
     return [
       "/checkout",
       "/order-confirmation/:reference",
+      "/track-order/:path*",
       "/admin/:path*",
       "/api/admin/:path*",
     ].map((source) => ({
