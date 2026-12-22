@@ -579,6 +579,47 @@ try {
   for (const contender of contenders) await contender.session.close();
   console.log("Two browser sessions contended for the final unit; one reservation committed.");
 
+  stage = "Managed shipment browser lifecycle";
+  const shipmentOrder = await OrderRequest.findOne({ "items.productId": lastWatch._id }).lean();
+  await admin.goto(web + "/admin/orders?q=" + shipmentOrder.reference);
+  await admin.getByRole("link", { name: shipmentOrder.reference, exact: true }).click();
+  for (const nextStatus of ["reviewed", "confirmed"]) {
+    await admin.getByRole("button", { name: "Change status" }).click();
+    const dialog = admin.getByRole("dialog", { name: "Confirm status change" });
+    await dialog.getByRole("combobox", { name: "Next status" }).selectOption(nextStatus);
+    await dialog.getByRole("button", { name: "Confirm change" }).click();
+    await admin.getByText(nextStatus === "reviewed" ? "New \u2192 Reviewed" : "Reviewed \u2192 Confirmed", { exact: true }).waitFor();
+  }
+  await admin.getByRole("link", { name: "Prepare shipment" }).click();
+  await admin.getByLabel("Delivery method").selectOption("manual");
+  await admin.getByLabel("Manual delivery details").fill("Synthetic staff delivery handoff");
+  await admin.getByRole("button", { name: "Prepare shipment" }).click();
+  await admin.waitForURL("**/admin/shipments/*");
+  await admin.getByRole("heading", { name: `Shipment for ${shipmentOrder.reference}` }).waitFor();
+  admin.once("dialog", (dialog) => dialog.accept());
+  await admin.getByRole("button", { name: "Save status" }).click();
+  await admin.getByText("Status: dispatched", { exact: false }).waitFor();
+  assert.equal((await Product.findById(lastWatch._id).lean()).inventory.physicalStock, 0);
+  assert.equal((await Product.findById(lastWatch._id).lean()).inventory.reservedStock, 0);
+  const trackingShopper = await context(390, "reduce");
+  const trackingPage = await trackingShopper.newPage();
+  await trackingPage.goto(web + "/track-order");
+  await trackingPage.getByLabel("Private order reference").fill(shipmentOrder.reference);
+  await trackingPage.getByLabel("Private order reference").press("Enter");
+  await trackingPage.getByRole("heading", { name: "Order progress" }).waitFor();
+  await trackingPage.getByText("dispatched", { exact: true }).first().waitFor();
+  assert.equal(await trackingPage.getByText("final-shopper", { exact: false }).count(), 0);
+  assert(await trackingPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await admin.getByLabel("Next status").selectOption("delivered");
+  await admin.getByRole("button", { name: "Save status" }).click();
+  await admin.getByText("Status: delivered", { exact: false }).waitFor();
+  await trackingPage.reload();
+  await trackingPage.getByText("delivered", { exact: true }).first().waitFor();
+  assert.equal((await OrderRequest.findById(shipmentOrder._id).lean()).status, "fulfilled");
+  assert.equal((await Product.findById(lastWatch._id).lean()).inventory.physicalStock, 0);
+  await trackingShopper.close();
+  console.log("Managed shipment preparation, dispatch, private tracking and delivery passed at mobile width.");
+
   stage = "Archive and sign-out";
   await admin.goto(web + "/admin/products?q=E2E-001");
   await admin.getByRole("button", { name: "Archive", exact: true }).click();
