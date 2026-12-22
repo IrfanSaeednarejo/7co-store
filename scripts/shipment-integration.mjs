@@ -117,11 +117,18 @@ try {
   assert.equal((await admin(`/admin/shipments/${failedShipment.id}/returns`, "POST", returnBody)).status, 200);
   assert.equal((await stock(failed.products[0])).physicalStock, 8);
   assert.equal((await change(returned.body.data, "in-transit")).status, 409);
+  const staffGet = (path) => request(path, { headers: { Cookie: cookie } });
+  const partialQueue = await staffGet("/admin/shipments?returns=partial&sort=oldest");
+  assert.equal(partialQueue.status, 200);
+  assert(partialQueue.body.data.some((entry) => entry.id === failedShipment.id));
   const excessive = { mutationId: randomUUID(), expectedRevision: returned.body.data.revision, reason: "Too many units", lines: [{ productId: failed.products[0]._id.toString(), received: 2, sellable: 2, unsellable: 0 }] };
   assert.equal((await admin(`/admin/shipments/${failedShipment.id}/returns`, "POST", excessive)).status, 409);
   const last = { ...excessive, mutationId: randomUUID(), lines: [{ productId: failed.products[0]._id.toString(), received: 1, sellable: 0, unsellable: 1 }] };
   const fullReturn = await admin(`/admin/shipments/${failedShipment.id}/returns`, "POST", last); assert.equal(fullReturn.status, 200, JSON.stringify(fullReturn.body));
   assert.equal(fullReturn.body.data.status, "returned"); assert.equal((await stock(failed.products[0])).physicalStock, 8);
+  const completeQueue = await staffGet("/admin/shipments?returns=complete");
+  assert.equal(completeQueue.status, 200);
+  assert(completeQueue.body.data.some((entry) => entry.id === failedShipment.id));
   const rollback = await fixture(); let rollbackShipment = await prepare(rollback.order);
   rollbackShipment = (await change(rollbackShipment, "dispatched")).body.data;
   rollbackShipment = (await change(rollbackShipment, "delivery-failed", randomUUID(), "Synthetic failed delivery")).body.data;

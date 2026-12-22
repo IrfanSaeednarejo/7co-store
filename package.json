@@ -17,7 +17,9 @@
     "test:inventory": "node scripts/inventory-integration.mjs",
     "test:delivery": "node scripts/delivery-integration.mjs",
     "test:reservation": "node scripts/reservation-integration.mjs",
-    "test:shipment": "node scripts/shipment-integration.mjs"
+    "test:shipment": "node scripts/shipment-integration.mjs",
+    "test:workflow": "node scripts/workflow-integration.mjs",
+    "test:index-readiness": "node scripts/index-readiness.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

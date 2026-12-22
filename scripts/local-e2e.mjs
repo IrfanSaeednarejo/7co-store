@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { mkdtemp } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
@@ -294,6 +294,113 @@ try {
   await admin.getByText("Inventory saved and movement recorded.").waitFor();
   assert.equal((await Product.findById(product._id).lean()).inventory.physicalStock, 15);
   assert.equal(await InventoryMovement.countDocuments({ productId: product._id }), 2);
+  const brand = await Brand.findOne({ name: "Review Brand" }).lean();
+  const category = await Category.findOne({ name: "Mechanical" }).lean();
+  for (const [name, sku, movement] of [["Compare Quartz", "E2E-002", "Quartz"], ["Compare Automatic", "E2E-003", "Automatic"], ["Compare Limit", "E2E-004", "Manual"]]) {
+    await Product.create({ name, slug: sku.toLowerCase(), sku, pricePaisa: 2000000, currency: "PKR",
+      brandId: brand._id, categoryIds: [category._id], status: "active", shortDescription: "Synthetic comparison fixture",
+      images: [], specifications: [{ name: "Movement", value: movement }],
+      inventory: { trackQuantity: true, physicalStock: 4, reservedStock: 0, revision: 1, reconciledAt: new Date() } });
+  }
+  stage = "Phase 8 discovery and comparison";
+  const skuSearch = await (await fetch(apiBase + "/products?q=E2E-001")).json();
+  assert.equal(skuSearch.data[0].slug, "meridian-review-watch");
+  const categorySearch = await (await fetch(apiBase + "/products?q=Mechanical")).json();
+  assert(categorySearch.data.length >= 3);
+  const specialSearch = await (await fetch(apiBase + "/products?q=!!!")).json();
+  assert.equal(specialSearch.data.length, 0);
+  const combined = await (await fetch(apiBase + "/products?q=Compare&brand=review-brand&category=mechanical&sort=price-asc&page=1&pageSize=1")).json();
+  assert.equal(combined.meta.totalItems, 3);
+  const checked = await fetch(apiBase + "/products/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ products: [
+    { id: product._id.toString(), slug: product.slug },
+    { id: "000000000000000000000001", slug: "missing-watch" },
+  ] }) });
+  assert.equal(checked.status, 200);
+  const verification = (await checked.json()).data;
+  assert.equal(verification[0].quantityLimit, 15);
+  assert.equal(verification[1].state, "missing");
+  const compareBrowser = await context(390, "reduce");
+  const comparePage = await compareBrowser.newPage();
+  await comparePage.goto(web + "/catalog");
+  await comparePage.getByRole("button", { name: "Compare watch" }).first().focus();
+  await comparePage.keyboard.press("Enter");
+  for (let index = 0; index < 2; index++) await comparePage.getByRole("button", { name: "Compare watch" }).first().click();
+  await comparePage.getByRole("button", { name: "Compare watch" }).first().click();
+  await comparePage.getByText("Compare up to three watches. Remove one first.").waitFor();
+  let comparisonReads = 0;
+  await comparePage.route("**/api/compare", async (route) => {
+    comparisonReads++;
+    if (comparisonReads === 1) await route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
+    else await route.continue();
+  });
+  await comparePage.getByRole("link", { name: "View comparison (3)" }).first().click();
+  await comparePage.getByRole("heading", { name: "Compare watches" }).waitFor();
+  await comparePage.getByRole("button", { name: "Try again" }).click();
+  await comparePage.locator("table thead th").first().waitFor();
+  await comparePage.unroute("**/api/compare");
+  assert.equal(await comparePage.locator("table thead th").count(), 4);
+  assert(await comparePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await Product.updateOne({ sku: "E2E-002" }, { $set: { pricePaisa: 2100000 } });
+  await comparePage.reload();
+  await comparePage.getByText(/21,000/).waitFor();
+  await Product.updateOne({ sku: "E2E-003" }, { $set: { status: "archived" } });
+  await comparePage.reload();
+  await comparePage.getByText("No longer published").waitFor();
+  await comparePage.getByRole("button", { name: "Remove", exact: true }).first().click();
+  await comparePage.getByRole("button", { name: "Clear comparison" }).click();
+  await comparePage.getByText("No watches selected").waitFor();
+  await compareBrowser.close();
+  console.log("Phase 8 SKU/category search, combined filters, cart batch and mobile comparison passed.");
+  stage = "Phase 8 reconciliation, inventory paging and reporting";
+  const discrepancyProduct = await Product.create({ name: "Synthetic discrepancy", slug: "synthetic-discrepancy", sku: "E2E-DIFF",
+    pricePaisa: 100000, currency: "PKR", brandId: brand._id, categoryIds: [category._id], status: "draft",
+    images: [], specifications: [], inventory: { trackQuantity: true, physicalStock: 5, reservedStock: 2, revision: 1, reconciledAt: new Date() } });
+  const legacyReference = `SV-${randomBytes(16).toString("hex").toUpperCase()}`;
+  await OrderRequest.create({ reference: legacyReference, idempotencyKey: randomUUID(), requestHash: randomBytes(32).toString("hex"),
+    customer: { fullName: "Synthetic legacy customer", email: "legacy@example.test", phone: "03000000000" },
+    delivery: { addressLine1: "Synthetic address", city: "Karachi", country: "Pakistan" },
+    status: "new", currency: "PKR", items: [{ productId: product._id, name: product.name, sku: product.sku, pricePaisa: 100000, quantity: 1 }],
+    subtotalPaisa: 100000, totalPaisa: 100000 });
+  const bulk = Array.from({ length: 60 }, (_, index) => ({ name: `Bulk watch ${String(index).padStart(3, "0")}`,
+    slug: `bulk-watch-${index}`, sku: `BULK-${index}`, pricePaisa: 200000, currency: "PKR", brandId: brand._id,
+    categoryIds: [category._id], status: "draft", images: [], specifications: [],
+    inventory: { trackQuantity: true, physicalStock: index + 1, reservedStock: 0, revision: 1, reconciledAt: new Date() } }));
+  await Product.insertMany(bulk);
+  const staffCookies = (await staff.cookies()).map(({ name, value }) => `${name}=${value}`).join("; ");
+  const staffGet = async (path) => { const response = await fetch(apiBase + "/admin/" + path, { headers: { Cookie: staffCookies } }); assert.equal(response.status, 200, path); return response.json(); };
+  const listingStart = performance.now();
+  const inventoryPage = await staffGet("inventory?q=Bulk&sort=available-desc&page=2&pageSize=20");
+  const listingMs = Math.round(performance.now() - listingStart);
+  assert.equal(inventoryPage.meta.totalItems, 60);
+  assert.equal(inventoryPage.data.length, 20);
+  assert.equal(inventoryPage.data[0].availableStock, 40);
+  const summary = await staffGet("inventory/summary");
+  assert.equal(summary.data.totalSkus, 65);
+  const beforeDiscrepancy = (await Product.findById(discrepancyProduct._id).lean()).inventory.reservedStock;
+  const reconciliation = await staffGet("reconciliation");
+  assert.equal(reconciliation.data.discrepancies.count, 1);
+  assert.equal(reconciliation.data.discrepancies.products[0].difference, 2);
+  assert.equal(reconciliation.data.legacyCommitments.count, 1);
+  assert.equal((await Product.findById(discrepancyProduct._id).lean()).inventory.reservedStock, beforeDiscrepancy);
+  assert.equal((await fetch(apiBase + "/admin/reconciliation")).status, 401);
+  const report = await staffGet("reporting");
+  assert.equal(report.data.accepted, 1);
+  assert.equal(report.data.acceptedMerchandisePaisa, 100000);
+  assert.equal(report.data.unknownDeliveryCount, 1);
+  const emptyReport = await staffGet("reporting?from=2020-01-01&to=2020-01-02");
+  assert.equal(emptyReport.data.accepted, 0);
+  await admin.goto(web + "/admin/reconciliation");
+  await admin.getByRole("heading", { name: "Reconciliation" }).waitFor();
+  await admin.getByRole("link", { name: /E2E-DIFF/ }).waitFor();
+  await admin.goto(web + "/admin/reporting");
+  await admin.getByRole("heading", { name: "Operational report" }).waitFor();
+  await admin.goto(web + "/admin");
+  await admin.getByRole("link", { name: /Reserved balance discrepancies/ }).click();
+  await admin.waitForURL("**/admin/reconciliation");
+  await admin.goto(web + "/admin");
+  await admin.getByRole("link", { name: /New requests/ }).click();
+  await admin.waitForURL("**/admin/orders?status=new&sort=oldest");
+  console.log(`Phase 8 inventory paging (60 matching SKUs, page 2: ${listingMs} ms local), reconciliation, authorization and reports passed.`);
   await admin.setViewportSize({ width: 390, height: 940 });
   await admin.emulateMedia({ reducedMotion: "reduce" });
   await admin.goto(web + "/admin/inventory");
