@@ -46,7 +46,16 @@ const productSchema = new Schema(
     featuredRank: { type: Number, min: 0 },
     specifications: [new Schema({ name: String, value: String }, { _id: false })],
     images: [imageSchema],
-    inventory: { quantity: { type: Number, min: 0 }, trackQuantity: Boolean },
+    inventory: {
+      // quantity is a read-only legacy opening-balance candidate; never use it for availability.
+      quantity: { type: Number, min: 0 },
+      trackQuantity: Boolean,
+      physicalStock: { type: Number, min: 0, validate: Number.isSafeInteger },
+      reservedStock: { type: Number, min: 0, validate: Number.isSafeInteger },
+      revision: { type: Number, min: 0, validate: Number.isSafeInteger },
+      reconciledAt: Date,
+      lastAdjustmentAt: Date,
+    },
     status: {
       type: String,
       enum: ["draft", "active", "archived"],
@@ -62,4 +71,6 @@ productSchema.index({ status: 1, pricePaisa: 1, _id: 1 });
 productSchema.index({ status: 1, createdAt: -1, _id: 1 });
 productSchema.index({ status: 1, brandId: 1 });
 productSchema.index({ status: 1, categoryIds: 1 });
+productSchema.index({ "inventory.reconciledAt": 1, status: 1 });
+productSchema.index({ "inventory.physicalStock": 1, "inventory.reservedStock": 1 });
 export const Product = model("Product", productSchema);

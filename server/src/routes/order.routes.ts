@@ -92,9 +92,13 @@ orderRouter.post("/orders", submissionLimit, async (request, response) => {
       if (
         !product ||
         product.currency !== "PKR" ||
-        (product.inventory?.trackQuantity === true &&
-          (!Number.isSafeInteger(product.inventory.quantity) ||
-            (product.inventory.quantity ?? 0) < quantity))
+        !product.inventory?.reconciledAt ||
+        !Number.isSafeInteger(product.inventory.physicalStock) ||
+        !Number.isSafeInteger(product.inventory.reservedStock) ||
+        (product.inventory.physicalStock ?? -1) < 0 ||
+        (product.inventory.reservedStock ?? -1) < 0 ||
+        (product.inventory.reservedStock ?? 0) > (product.inventory.physicalStock ?? 0) ||
+        (product.inventory.physicalStock ?? 0) - (product.inventory.reservedStock ?? 0) < quantity
       ) {
         throw new HttpError(
           409,

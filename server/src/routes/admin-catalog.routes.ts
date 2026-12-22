@@ -74,6 +74,12 @@ function productDetail(record: ProductRecord) {
     inventory: {
       trackQuantity: record.inventory?.trackQuantity === true,
       quantity: record.inventory?.quantity ?? 0,
+      reconciled: !!record.inventory?.reconciledAt,
+      physicalStock: record.inventory?.physicalStock ?? 0,
+      reservedStock: record.inventory?.reservedStock ?? 0,
+      availableStock: record.inventory?.reconciledAt
+        ? (record.inventory.physicalStock ?? 0) - (record.inventory.reservedStock ?? 0)
+        : 0,
     },
   };
 }
@@ -253,7 +259,6 @@ adminCatalogRouter.patch("/products/:id", async (request, response) => {
       brandId,
       categoryIds,
       featuredRank,
-      inventory,
       specifications,
       images,
       pricePaisa,
@@ -268,7 +273,6 @@ adminCatalogRouter.patch("/products/:id", async (request, response) => {
       brandId,
       categoryIds,
       featuredRank,
-      inventory,
       specifications,
       images: images.map(({ publicId, alt }) => ({ publicId, alt })),
       pricePaisa,
@@ -276,6 +280,12 @@ adminCatalogRouter.patch("/products/:id", async (request, response) => {
       ...changes,
     });
     const data = await productWrite(merged, session, current);
+    if (current.inventory?.reconciledAt && data.sku !== current.sku)
+      throw new HttpError(
+        409,
+        "INVENTORY_SKU_LOCKED",
+        "SKU cannot change after opening stock is confirmed.",
+      );
     return Product.findOneAndUpdate(
       { _id: id, __v: revisionMatch(revision) },
       {
@@ -295,6 +305,13 @@ adminCatalogRouter.patch("/products/:id", async (request, response) => {
 adminCatalogRouter.delete("/products/:id", async (request, response) => {
   const id = catalogId(request.params.id);
   const { revision } = validateCatalog(AdminRevisionSchema, request.body);
+  const product = await findProduct(id);
+  if (product && (product.inventory?.reservedStock ?? 0) > 0)
+    throw new HttpError(
+      409,
+      "INVENTORY_ALLOCATED",
+      "Release allocated stock before archiving this product.",
+    );
   const changed = await Product.updateOne(
     { _id: id, __v: revisionMatch(revision) },
     { $set: { status: "archived" }, $inc: { __v: 1 } },

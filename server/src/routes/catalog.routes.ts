@@ -24,7 +24,11 @@ type PublicProductFields = {
   pricePaisa: number;
   currency: "PKR";
   images?: { position?: number }[];
-  inventory?: { trackQuantity?: boolean | null; quantity?: number | null } | null;
+  inventory?: {
+    physicalStock?: number | null;
+    reservedStock?: number | null;
+    reconciledAt?: Date | null;
+  } | null;
 };
 
 function publicImages(images: PublicProductFields["images"]) {
@@ -37,9 +41,18 @@ function publicImages(images: PublicProductFields["images"]) {
 }
 
 function quantityLimit(inventory: PublicProductFields["inventory"]) {
-  if (inventory?.trackQuantity !== true) return null;
-  const quantity = inventory.quantity ?? 0;
-  return Number.isSafeInteger(quantity) && quantity > 0 ? quantity : 0;
+  if (!inventory?.reconciledAt) return 0;
+  const physical = inventory.physicalStock;
+  const reserved = inventory.reservedStock;
+  if (
+    !Number.isSafeInteger(physical) ||
+    !Number.isSafeInteger(reserved) ||
+    physical! < 0 ||
+    reserved! < 0 ||
+    reserved! > physical!
+  )
+    return 0;
+  return physical! - reserved!;
 }
 
 function catalogCard({ name, slug, pricePaisa, currency, images, inventory }: PublicProductFields) {

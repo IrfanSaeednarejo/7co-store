@@ -14,6 +14,7 @@ import { adminAuthRouter } from "./routes/admin-auth.routes.js";
 import { adminOrdersRouter } from "./routes/admin-orders.routes.js";
 import { adminCatalogRouter } from "./routes/admin-catalog.routes.js";
 import { adminUploadsRouter } from "./routes/admin-uploads.routes.js";
+import { adminInventoryRouter } from "./routes/admin-inventory.routes.js";
 import { requireAdmin } from "./auth/session.js";
 
 const app = express();
@@ -73,6 +74,7 @@ app.use("/api/v1", orderRouter);
 app.use("/api/v1/admin/auth", adminAuthRouter);
 app.use("/api/v1/admin", requireAdmin);
 app.use("/api/v1/admin", adminOrdersRouter);
+app.use("/api/v1/admin", adminInventoryRouter);
 app.use("/api/v1/admin", adminCatalogRouter);
 app.use("/api/v1/admin", adminUploadsRouter);
 app.use(notFoundHandler);
