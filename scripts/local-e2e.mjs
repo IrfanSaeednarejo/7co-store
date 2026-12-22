@@ -116,6 +116,7 @@ try {
   const { CatalogAsset } = await import("../server/dist/models/catalog-asset.js");
   const { OrderRequest } = await import("../server/dist/models/order-request.js");
   const { InventoryMovement } = await import("../server/dist/models/inventory-movement.js");
+  const { InventoryReservation } = await import("../server/dist/models/inventory-reservation.js");
   const { DeliveryPolicy, DeliveryPolicyChange } =
     await import("../server/dist/models/delivery-policy.js");
   const { hashPassword } = await import("../server/dist/auth/password.js");
@@ -130,6 +131,7 @@ try {
       CatalogAsset,
       OrderRequest,
       InventoryMovement,
+      InventoryReservation,
       DeliveryPolicy,
       DeliveryPolicyChange,
     ].map((model) => model.init()),
@@ -317,6 +319,7 @@ try {
   await admin.setViewportSize({ width: 1440, height: 940 });
   console.log("Staff taxonomy, signed upload fixture, image verification and publishing passed.");
 
+  const reservedReferences = [];
   for (const width of [1440, 390]) {
     stage = `Shopper and order processing at ${width}px`;
     const shopper = await context(width, width === 390 ? "reduce" : "no-preference");
@@ -381,6 +384,12 @@ try {
     assert.equal(receipt.subtotalPaisa, 3450025);
     assert.equal(receipt.deliveryFeePaisa, 25000);
     assert.equal(receipt.totalPaisa, 3475025);
+    assert.equal(receipt.reservationManaged, true);
+    reservedReferences.push(reference);
+    assert.equal(
+      (await Product.findById(product._id).lean()).inventory.reservedStock,
+      reservedReferences.length,
+    );
     assert(!Object.hasOwn(receipt, "customer"));
     assert.equal(await page.getByText("review-shopper@example.test").count(), 0);
     assert.equal(
@@ -400,6 +409,15 @@ try {
     await status.getByRole("button", { name: "Confirm change" }).click();
     await admin.getByText("New \u2192 Reviewed", { exact: true }).waitFor();
     assert.equal((await OrderRequest.findOne({ reference }).lean()).status, "reviewed");
+    await admin.getByRole("button", { name: "Change status" }).click();
+    const confirm = admin.getByRole("dialog", { name: "Confirm status change" });
+    await confirm.getByRole("combobox", { name: "Next status" }).selectOption("confirmed");
+    await confirm.getByRole("button", { name: "Confirm change" }).click();
+    await admin.getByText("Reviewed \u2192 Confirmed", { exact: true }).waitFor();
+    assert.equal(
+      (await Product.findById(product._id).lean()).inventory.reservedStock,
+      reservedReferences.length,
+    );
     assert.equal(
       (await page.request.get(web + "/admin/orders")).url().includes("/admin/login"),
       true,
@@ -450,6 +468,7 @@ try {
   ).data;
   assert.equal(staleReceipt.deliveryFeePaisa, 30000);
   assert.equal(staleReceipt.totalPaisa, 3480025);
+  reservedReferences.push(staleReference);
   await admin.goto(web + "/admin/orders?q=" + staleReference);
   await admin.getByRole("link", { name: staleReference, exact: true }).click();
   await admin.getByText("Accepted order total").waitFor();
@@ -457,6 +476,108 @@ try {
   console.log(
     "Mobile stale delivery quote, explicit acknowledgement, settings update and admin pricing passed.",
   );
+
+  stage = "Reservation review and cancellation";
+  await admin.goto(web + "/admin/products?q=E2E-001");
+  await admin.getByRole("button", { name: "Archive", exact: true }).click();
+  await admin.getByRole("dialog").getByRole("button", { name: "Confirm archive" }).click();
+  await admin.getByText("Release allocated stock before archiving this product.").waitFor();
+  for (const reference of reservedReferences) {
+    await admin.goto(web + "/admin/orders?q=" + reference);
+    await admin.getByRole("link", { name: reference, exact: true }).click();
+    await admin.getByRole("heading", { name: "Stock allocation" }).waitFor();
+    await admin.getByText("Active reservations remain allocated", { exact: false }).waitFor();
+    await admin.getByRole("button", { name: "Change status" }).click();
+    const dialog = admin.getByRole("dialog", { name: "Confirm status change" });
+    await dialog.getByRole("combobox", { name: "Next status" }).selectOption("cancelled");
+    await dialog
+      .getByLabel("Cancellation reason (required)")
+      .fill("Synthetic customer cancellation");
+    await dialog.getByRole("button", { name: "Confirm change" }).click();
+    await admin.getByText("Reservations were released on cancellation.").waitFor();
+  }
+  assert.equal((await Product.findById(product._id).lean()).inventory.reservedStock, 0);
+  assert.equal((await Product.findById(product._id).lean()).inventory.physicalStock, 15);
+  assert.equal(
+    await InventoryReservation.countDocuments({ productId: product._id, status: "released" }),
+    reservedReferences.length,
+  );
+  await admin.goto(web + `/admin/inventory/${product._id}`);
+  await admin.getByRole("heading", { name: "Order allocations" }).waitFor();
+  console.log("Reservation review, cancellation release and archive guard passed.");
+
+  stage = "Final unit browser contention";
+  const raceBrand = await Brand.findOne({ name: "Review Brand" }).lean();
+  const raceCategory = await Category.findOne({ name: "Mechanical" }).lean();
+  const lastWatch = await Product.create({
+    name: "Final Unit Watch",
+    slug: "final-unit-watch",
+    sku: "E2E-LAST",
+    pricePaisa: 125000,
+    currency: "PKR",
+    brandId: raceBrand._id,
+    categoryIds: [raceCategory._id],
+    status: "active",
+    shortDescription: "Synthetic final unit",
+    images: [],
+    specifications: [],
+    inventory: {
+      quantity: 1,
+      trackQuantity: true,
+      physicalStock: 1,
+      reservedStock: 0,
+      revision: 1,
+      reconciledAt: new Date(),
+    },
+  });
+  async function prepareFinalUnit(width, shopperName) {
+    const session = await context(width, width === 390 ? "reduce" : "no-preference");
+    const page = await session.newPage();
+    page.setDefaultTimeout(11000);
+    await page.goto(web + "/products/final-unit-watch");
+    await page.getByRole("button", { name: "Add to cart" }).click();
+    await page
+      .getByRole("dialog", { name: "Your cart" })
+      .getByRole("link", { name: "View cart" })
+      .click();
+    await page.getByRole("link", { name: "Continue to checkout" }).click();
+    for (const [label, value] of [
+      ["Full name", shopperName],
+      ["Email address", `${shopperName.toLowerCase().replaceAll(" ", "-")}@example.test`],
+      ["Phone number", "+92 300 555 0188"],
+      ["Street address", "789 Example Lane"],
+      ["City", "Islamabad"],
+    ])
+      await page.getByLabel(new RegExp("^" + label)).fill(value);
+    await page.getByText("Order total", { exact: true }).waitFor();
+    return { session, page };
+  }
+  const contenders = await Promise.all([
+    prepareFinalUnit(390, "Final Shopper One"),
+    prepareFinalUnit(1440, "Final Shopper Two"),
+  ]);
+  await Promise.all(
+    contenders.map(({ page }) =>
+      page.getByRole("button", { name: "Submit order request" }).click(),
+    ),
+  );
+  await Promise.all(
+    contenders.map(async ({ page }) => {
+      await page.waitForFunction(
+        () =>
+          location.pathname.startsWith("/order-confirmation/") ||
+          document.body.innerText.includes("no longer available"),
+      );
+    }),
+  );
+  assert.equal(await OrderRequest.countDocuments({ "items.productId": lastWatch._id }), 1);
+  assert.equal(await InventoryReservation.countDocuments({ productId: lastWatch._id }), 1);
+  assert.equal((await Product.findById(lastWatch._id).lean()).inventory.reservedStock, 1);
+  const finalPublic = (await (await fetch(apiBase + "/products/final-unit-watch")).json()).data;
+  assert.equal(finalPublic.available, false);
+  assert(!Object.hasOwn(finalPublic, "reservedStock"));
+  for (const contender of contenders) await contender.session.close();
+  console.log("Two browser sessions contended for the final unit; one reservation committed.");
 
   stage = "Archive and sign-out";
   await admin.goto(web + "/admin/products?q=E2E-001");

@@ -65,11 +65,9 @@ try {
     }
   });
   try {
-    await bootstrap
-      .db("admin")
-      .command({
-        replSetInitiate: { _id: "delivery_test", members: [{ _id: 0, host: `127.0.0.1:${port}` }] },
-      });
+    await bootstrap.db("admin").command({
+      replSetInitiate: { _id: "delivery_test", members: [{ _id: 0, host: `127.0.0.1:${port}` }] },
+    });
   } finally {
     await bootstrap.close();
   }
@@ -84,6 +82,7 @@ try {
   const { app } = await import("../server/dist/app.js");
   const { Product, Category, Brand } = await import("../server/dist/models/catalog.js");
   const { InventoryMovement } = await import("../server/dist/models/inventory-movement.js");
+  const { InventoryReservation } = await import("../server/dist/models/inventory-reservation.js");
   const { AdminUser, AdminSession, AdminLoginAttempt } =
     await import("../server/dist/models/admin.js");
   const { OrderRequest } = await import("../server/dist/models/order-request.js");
@@ -96,6 +95,7 @@ try {
       Category,
       Brand,
       InventoryMovement,
+      InventoryReservation,
       AdminUser,
       AdminSession,
       AdminLoginAttempt,
@@ -312,7 +312,8 @@ try {
   const receipt = await request(`/orders/confirmation/${accepted.body.data.reference}`);
   assert.equal(receipt.body.data.deliveryFeePaisa, 25000);
   assert.equal(receipt.body.data.totalPaisa, 925000);
-  assert.equal(await InventoryMovement.countDocuments(), 0);
+  assert.equal(await InventoryMovement.countDocuments({ type: "reservation" }), 3);
+  assert.equal(await InventoryReservation.countDocuments({ status: "active" }), 3);
   assert.equal((await Product.findById(first.id).lean()).inventory.physicalStock, 10);
   const fresh = await submit(
     order(undefined, { expectedDeliveryFeePaisa: 30000, expectedDeliveryPolicyRevision: 2 }),
@@ -427,7 +428,7 @@ try {
   );
   assert.equal(free.body.data.totalPaisa, 900000);
   console.log(
-    "Delivery integration: default, configuration, stale quote, idempotency, legacy receipt, concurrency, free delivery and inventory isolation passed.",
+    "Delivery integration: default, configuration, stale quote, idempotency, legacy receipt, concurrency, free delivery and reservation-aware pricing passed.",
   );
 } finally {
   if (api) await new Promise((ok) => api.close(ok));
