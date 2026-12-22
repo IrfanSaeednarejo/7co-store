@@ -130,7 +130,7 @@ function OrderResults({ result, query }: { result: AdminOrdersResponse; query: A
                 Lines
               </th>
               <th scope="col" className="px-4 text-right">
-                Subtotal
+                Order total
               </th>
             </tr>
           </thead>
@@ -145,7 +145,14 @@ function OrderResults({ result, query }: { result: AdminOrdersResponse; query: A
                     {order.reference}
                   </Link>
                 </th>
-                <td className="whitespace-nowrap px-4">{adminDate(order.submittedAt)}</td>
+                <td className="whitespace-nowrap px-4">
+                  {adminDate(order.submittedAt)}
+                  {order.pendingAgeMinutes !== null && (
+                    <span className="block text-xs text-secondary">
+                      Open {order.pendingAgeMinutes} min
+                    </span>
+                  )}
+                </td>
                 <td className="px-4 [overflow-wrap:anywhere]">{order.customerName}</td>
                 <td className="px-4">
                   <OrderStatus status={order.status} />
@@ -178,7 +185,7 @@ function OrderResults({ result, query }: { result: AdminOrdersResponse; query: A
               <dd>{adminDate(order.submittedAt)}</dd>
               <dt className="text-secondary">Lines</dt>
               <dd>{order.itemCount}</dd>
-              <dt className="text-secondary">Subtotal</dt>
+              <dt className="text-secondary">Order total</dt>
               <dd>
                 <Price paisa={order.totalPaisa} />
               </dd>

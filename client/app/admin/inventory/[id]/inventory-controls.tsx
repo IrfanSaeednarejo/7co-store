@@ -5,6 +5,7 @@ import { useRef, useState, type FormEvent } from "react";
 import {
   ApiErrorSchema,
   InventoryActionResponseSchema,
+  InventoryReservationsResponseSchema,
   OpeningBalanceSchema,
   StockAdjustmentSchema,
   type InventoryRecord,
@@ -13,6 +14,7 @@ import type { z } from "zod";
 import { Button, StatusPanel } from "../../../../components/ui/primitives";
 
 type Movement = z.infer<typeof InventoryActionResponseSchema>["data"]["movement"];
+type Reservation = z.infer<typeof InventoryReservationsResponseSchema>["data"][number];
 const field =
   "mt-1 min-h-11 w-full rounded-control border border-muted bg-surface px-3 text-primary";
 export function InventoryControls({
@@ -21,6 +23,9 @@ export function InventoryControls({
   historyPage,
   historyPages,
   historyError,
+  initialReservations,
+  reservationError,
+  balanceMatchesAllocations,
   csrfToken,
 }: {
   initial: InventoryRecord;
@@ -28,6 +33,9 @@ export function InventoryControls({
   historyPage: number;
   historyPages: number;
   historyError: boolean;
+  initialReservations: Reservation[];
+  reservationError: boolean;
+  balanceMatchesAllocations: boolean | null;
   csrfToken: string;
 }) {
   const [record, setRecord] = useState(initial);
@@ -209,6 +217,62 @@ export function InventoryControls({
           </p>
         )}
       </form>
+      <section aria-labelledby="reservations-heading">
+        <h2 id="reservations-heading" className="mb-3 text-lg font-semibold">
+          Order allocations
+        </h2>
+        {reservationError ? (
+          <StatusPanel title="Allocations unavailable" error>
+            <Link href={`/admin/inventory/${record.id}`}>Retry</Link>
+          </StatusPanel>
+        ) : (
+          <>
+            {balanceMatchesAllocations === false && (
+              <StatusPanel title="Allocation discrepancy" error>
+                Recorded reserved units do not match active allocation records. Stop adjustments
+                that depend on this balance and investigate the audit history.
+              </StatusPanel>
+            )}
+            {!initialReservations.length ? (
+              <p className="text-secondary">No recorded order allocations.</p>
+            ) : (
+              <ul className="space-y-2">
+                {initialReservations.map((reservation) => (
+                  <li
+                    key={reservation.id}
+                    className="rounded-card border border-interactive bg-surface p-3 text-sm"
+                  >
+                    <Link
+                      href={`/admin/orders/${reservation.orderId}`}
+                      className="text-accent underline"
+                    >
+                      {reservation.reference}
+                    </Link>
+                    <span className="ml-2">
+                      {reservation.quantity} units · {reservation.status}
+                    </span>
+                    <p className="text-secondary">
+                      Created{" "}
+                      <time dateTime={reservation.createdAt}>
+                        {new Date(reservation.createdAt).toLocaleString("en-PK")}
+                      </time>
+                      {reservation.releasedAt && (
+                        <>
+                          {" "}
+                          · Released{" "}
+                          <time dateTime={reservation.releasedAt}>
+                            {new Date(reservation.releasedAt).toLocaleString("en-PK")}
+                          </time>
+                        </>
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+      </section>
       <section aria-labelledby="history-heading">
         <h2 id="history-heading" className="mb-3 text-lg font-semibold">
           Movement history
@@ -236,6 +300,9 @@ export function InventoryControls({
                   <time dateTime={m.at}>{new Date(m.at).toLocaleString("en-PK")}</time> · revision{" "}
                   {m.revision}
                 </p>
+                {m.relatedReference && (
+                  <p className="text-sm">Related order: {m.relatedReference}</p>
+                )}
               </li>
             ))}
           </ol>

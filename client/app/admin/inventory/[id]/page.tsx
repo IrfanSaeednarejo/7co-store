@@ -6,7 +6,11 @@ import { AdminUnavailable } from "../../../../components/admin/order-ui";
 import { StatusPanel } from "../../../../components/ui/primitives";
 import { readAdminSession } from "../../../../lib/admin-session";
 import { adminLoginPath } from "../../../../lib/admin-path";
-import { getInventoryHistory, getInventoryRecord } from "../../../../lib/admin-inventory";
+import {
+  getInventoryHistory,
+  getInventoryRecord,
+  getInventoryReservations,
+} from "../../../../lib/admin-inventory";
 import { InventoryControls } from "./inventory-controls";
 
 export const metadata: Metadata = { title: "Inventory record", robots: { index: false } };
@@ -25,9 +29,10 @@ export default async function InventoryDetailPage({
   if (session.status === "signed-out") redirect(adminLoginPath(destination));
   if (session.status !== "ready")
     return <AdminUnavailable destination={adminLoginPath(destination)} />;
-  const [record, history] = await Promise.all([
+  const [record, history, reservations] = await Promise.all([
     getInventoryRecord(id),
     getInventoryHistory(id, historyPage),
+    getInventoryReservations(id),
   ]);
   if (record.status === "signed-out") redirect(adminLoginPath(destination));
   if (record.status === "missing") notFound();
@@ -47,6 +52,13 @@ export default async function InventoryDetailPage({
           historyPage={historyPage}
           historyPages={history.status === "ready" ? history.data.meta.totalPages : 0}
           historyError={history.status !== "ready"}
+          initialReservations={reservations.status === "ready" ? reservations.data.data : []}
+          reservationError={reservations.status !== "ready"}
+          balanceMatchesAllocations={
+            reservations.status === "ready"
+              ? reservations.data.meta.balanceMatchesAllocations
+              : null
+          }
           csrfToken={session.session.csrfToken}
         />
       )}

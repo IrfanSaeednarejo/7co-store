@@ -134,11 +134,95 @@ export default async function OrderDetail({ params }: { params: Promise<{ id: st
               <span>Merchandise subtotal</span>
               <Price paisa={order.subtotalPaisa} />
             </p>
-            {order.deliveryFeePaisa === null ? <p className="mt-2 text-sm text-secondary">Delivery charges were not recorded for this historical request.</p> : <><p className="mt-2 flex justify-between gap-2"><span>Delivery charges</span><span>{order.deliveryFeePaisa === 0 ? "Free" : <Price paisa={order.deliveryFeePaisa} />}</span></p><p className="mt-2 flex justify-between gap-2 font-semibold"><span>Accepted order total</span><Price paisa={order.totalPaisa} /></p><p className="mt-2 text-sm text-secondary">{order.currency} · {order.taxInclusive ? "Product prices include tax" : "Tax treatment not recorded"} · Delivery policy revision {order.deliveryPolicyRevision ?? "not recorded"}</p></>}
+            {order.deliveryFeePaisa === null ? (
+              <p className="mt-2 text-sm text-secondary">
+                Delivery charges were not recorded for this historical request.
+              </p>
+            ) : (
+              <>
+                <p className="mt-2 flex justify-between gap-2">
+                  <span>Delivery charges</span>
+                  <span>
+                    {order.deliveryFeePaisa === 0 ? (
+                      "Free"
+                    ) : (
+                      <Price paisa={order.deliveryFeePaisa} />
+                    )}
+                  </span>
+                </p>
+                <p className="mt-2 flex justify-between gap-2 font-semibold">
+                  <span>Accepted order total</span>
+                  <Price paisa={order.totalPaisa} />
+                </p>
+                <p className="mt-2 text-sm text-secondary">
+                  {order.currency} ·{" "}
+                  {order.taxInclusive ? "Product prices include tax" : "Tax treatment not recorded"}{" "}
+                  · Delivery policy revision {order.deliveryPolicyRevision ?? "not recorded"}
+                </p>
+              </>
+            )}
           </section>
         </div>
         <div className="min-w-0 space-y-6">
-          <OrderActions id={id} current={order.status} csrfToken={session.session.csrfToken} />
+          <OrderActions
+            id={id}
+            current={order.status}
+            reservationManaged={order.reservationManaged}
+            reservationStatus={order.reservationStatus}
+            csrfToken={session.session.csrfToken}
+          />
+          <section
+            aria-labelledby="allocation-title"
+            className="rounded-card border border-interactive bg-surface p-4 sm:p-5"
+          >
+            <h2 id="allocation-title" className="mb-3 text-lg font-semibold">
+              Stock allocation
+            </h2>
+            <p className="mb-3 text-sm">
+              {order.reservationStatus === "legacy"
+                ? "Legacy request: no reservation was recorded. Cancellation does not release stock."
+                : order.reservationStatus === "active"
+                  ? "Active reservations remain allocated during review and confirmation."
+                  : order.reservationStatus === "released"
+                    ? "Reservations were released on cancellation."
+                    : "Reservation records need staff investigation before further processing."}
+            </p>
+            {order.reservations.length > 0 && (
+              <ul className="space-y-3">
+                {order.reservations.map((allocation) => (
+                  <li key={allocation.id} className="border-t border-interactive pt-3 text-sm">
+                    <Link
+                      href={`/admin/inventory/${allocation.productId}`}
+                      className="text-accent underline"
+                    >
+                      {allocation.sku}
+                    </Link>{" "}
+                    · {allocation.quantity} units · {allocation.status}
+                    <p className="text-secondary">
+                      Allocated{" "}
+                      <time dateTime={allocation.createdAt}>{adminDate(allocation.createdAt)}</time>
+                      {allocation.releasedAt && (
+                        <>
+                          {" "}
+                          · Released{" "}
+                          <time dateTime={allocation.releasedAt}>
+                            {adminDate(allocation.releasedAt)}
+                          </time>
+                        </>
+                      )}
+                    </p>
+                    {allocation.releaseReason && <p>Release reason: {allocation.releaseReason}</p>}
+                    <p className="break-all font-mono text-xs text-secondary">
+                      Movement:{" "}
+                      {allocation.status === "released"
+                        ? allocation.releaseMutationId
+                        : allocation.createdMutationId}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
           <section
             aria-labelledby="history-title"
             className="rounded-card border border-interactive bg-surface p-4 sm:p-5"

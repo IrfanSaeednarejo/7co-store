@@ -35,6 +35,12 @@ export default async function ConfirmationPage({
                 Sevenco Store will contact you about the request. Keep this reference for your
                 records.
               </p>
+              {result.order.reservationManaged && (
+                <p className="mb-5 text-sm text-success">
+                  Your requested watch units have been allocated while staff review this order
+                  request. Shipment and delivery have not been confirmed.
+                </p>
+              )}
               <section
                 aria-labelledby="reference-title"
                 className="mb-6 rounded-card border border-interactive bg-surface p-4 sm:p-5"
@@ -65,7 +71,33 @@ export default async function ConfirmationPage({
                   <span>Merchandise subtotal</span>
                   <Price paisa={result.order.subtotalPaisa} />
                 </p>
-                {result.order.deliveryFeePaisa === null ? <p className="mt-2 text-sm text-secondary">Delivery charges were not recorded for this historical request.</p> : <><p className="mt-2 flex justify-between gap-2"><span>Delivery</span><span>{result.order.deliveryFeePaisa === 0 ? "Free" : <Price paisa={result.order.deliveryFeePaisa} />}</span></p><p className="mt-2 flex justify-between gap-2 font-semibold"><span>Order total</span><Price paisa={result.order.totalPaisa} /></p>{result.order.taxInclusive && <p className="mt-2 text-sm text-secondary">Product prices include tax; no separate tax was added.</p>}</>}
+                {result.order.deliveryFeePaisa === null ? (
+                  <p className="mt-2 text-sm text-secondary">
+                    Delivery charges were not recorded for this historical request.
+                  </p>
+                ) : (
+                  <>
+                    <p className="mt-2 flex justify-between gap-2">
+                      <span>Delivery</span>
+                      <span>
+                        {result.order.deliveryFeePaisa === 0 ? (
+                          "Free"
+                        ) : (
+                          <Price paisa={result.order.deliveryFeePaisa} />
+                        )}
+                      </span>
+                    </p>
+                    <p className="mt-2 flex justify-between gap-2 font-semibold">
+                      <span>Order total</span>
+                      <Price paisa={result.order.totalPaisa} />
+                    </p>
+                    {result.order.taxInclusive && (
+                      <p className="mt-2 text-sm text-secondary">
+                        Product prices include tax; no separate tax was added.
+                      </p>
+                    )}
+                  </>
+                )}
               </section>
             </>
           )}

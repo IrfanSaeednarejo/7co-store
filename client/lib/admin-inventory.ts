@@ -3,6 +3,7 @@ import {
   InventoryListResponseSchema,
   InventoryResponseSchema,
   InventorySummaryResponseSchema,
+  InventoryReservationsResponseSchema,
 } from "@sevenco/shared";
 import { adminRead } from "./admin-orders";
 
@@ -16,4 +17,9 @@ export const getInventoryHistory = (id: string, page = 1) =>
   adminRead(
     `inventory/${encodeURIComponent(id)}/history?page=${page}`,
     InventoryHistoryResponseSchema,
+  );
+export const getInventoryReservations = (id: string) =>
+  adminRead(
+    `inventory/${encodeURIComponent(id)}/reservations`,
+    InventoryReservationsResponseSchema,
   );

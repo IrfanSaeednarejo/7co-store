@@ -20,10 +20,14 @@ type Attempt = { signature: string; mutationId: string };
 export function OrderActions({
   id,
   current,
+  reservationManaged,
+  reservationStatus,
   csrfToken,
 }: {
   id: string;
   current: OrderStatus;
+  reservationManaged: boolean;
+  reservationStatus: "legacy" | "active" | "released" | "discrepancy";
   csrfToken: string;
 }) {
   const router = useRouter();
@@ -34,7 +38,11 @@ export function OrderActions({
   const [updating, refresh] = useTransition();
   const [errors, setErrors] = useState<Partial<Record<Kind, string>>>({});
   const [feedback, setFeedback] = useState("");
-  const next = orderTransitions[current];
+  const next = orderTransitions[current].filter(
+    (status) =>
+      !(reservationManaged && status === "fulfilled") && reservationStatus !== "discrepancy",
+  );
+  const [selectedStatus, setSelectedStatus] = useState<OrderStatus | undefined>(next[0]);
   const busy = Boolean(request) || updating;
 
   async function send(event: FormEvent<HTMLFormElement>, kind: Kind) {
@@ -50,6 +58,18 @@ export function OrderActions({
     }
     if (kind === "status" && (!nextStatus.success || !next.includes(nextStatus.data))) {
       setErrors((previous) => ({ ...previous, status: "Choose a permitted status." }));
+      return;
+    }
+    if (
+      kind === "status" &&
+      nextStatus.success &&
+      nextStatus.data === "cancelled" &&
+      note.length < 3
+    ) {
+      setErrors((previous) => ({
+        ...previous,
+        status: "Enter a cancellation reason of at least 3 characters.",
+      }));
       return;
     }
 
@@ -126,6 +146,7 @@ export function OrderActions({
                 id={statusId}
                 key={current}
                 name="to"
+                onChange={(event) => setSelectedStatus(OrderStatusSchema.parse(event.target.value))}
                 required
                 className="min-h-11 w-full rounded-control border border-muted bg-canvas px-3"
               >
@@ -137,9 +158,29 @@ export function OrderActions({
               </select>
             </div>
             <label className="block space-y-2 text-sm font-medium">
-              <span>Reason (optional)</span>
-              <textarea name="note" maxLength={1000} className={area} readOnly={busy} />
+              <span>
+                {selectedStatus === "cancelled"
+                  ? "Cancellation reason (required)"
+                  : "Reason (optional)"}
+              </span>
+              <textarea
+                name="note"
+                maxLength={1000}
+                minLength={selectedStatus === "cancelled" ? 3 : undefined}
+                required={selectedStatus === "cancelled"}
+                className={area}
+                readOnly={busy}
+              />
             </label>
+            {selectedStatus === "cancelled" && (
+              <p className="text-sm text-warning">
+                Cancelling this{" "}
+                {reservationManaged
+                  ? "order releases its reserved stock without changing physical units"
+                  : "legacy order does not change inventory"}
+                .
+              </p>
+            )}
             {errors.status && (
               <p role="alert" className="text-sm text-error">
                 {errors.status}
