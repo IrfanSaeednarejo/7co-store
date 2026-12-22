@@ -15,6 +15,7 @@ import { Gallery } from "./gallery";
 import { WatchViewer } from "./watch-viewer";
 import { Purchase } from "./purchase";
 import { RetryProduct } from "./retry";
+import { CompareToggle } from "../../../components/compare-toggle";
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -120,6 +121,7 @@ export default async function ProductPage({ params }: Props) {
             {data.shortDescription && (
               <p className="mt-5 max-w-prose text-secondary">{data.shortDescription}</p>
             )}
+            <CompareToggle slug={data.slug} />
           </div>
           <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
             <Gallery images={data.images} />

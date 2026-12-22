@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Availability, Price } from "./primitives";
 import { ProductLinkStatus } from "./product-link-status";
+import { CompareToggle } from "../compare-toggle";
 
 export function ProductCard({
   name,
@@ -16,6 +17,7 @@ export function ProductCard({
   available: boolean;
   media?: ReactNode;
 }) {
+  const comparisonSlug = /^\/products\/([a-z0-9-]+)$/.exec(href)?.[1];
   return (
     <article className="min-w-0">
       <Link href={href} className="group block rounded-card">
@@ -33,6 +35,7 @@ export function ProductCard({
           <Availability available={available} />
         </p>
       </Link>
+      {comparisonSlug && <CompareToggle slug={comparisonSlug} />}
     </article>
   );
 }

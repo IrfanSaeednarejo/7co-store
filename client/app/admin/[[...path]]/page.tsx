@@ -8,7 +8,7 @@ import { AdminWorkspace } from "../../../components/admin/workspace";
 import { AdminUnavailable } from "../../../components/admin/order-ui";
 import { RetryAdmin } from "../../../components/admin/retry";
 import { getAdminDashboard } from "../../../lib/admin-orders";
-import { getInventorySummary } from "../../../lib/admin-inventory";
+import { getInventorySummary, getReconciliation } from "../../../lib/admin-inventory";
 import { readStaffApi } from "../../../lib/admin-shipments";
 import { OrderStatusSchema, orderStatusLabels } from "@sevenco/shared";
 
@@ -22,7 +22,7 @@ export default async function ProtectedAdmin({ params }: { params: Promise<{ pat
   if (current.status === "unavailable")
     return <AdminUnavailable destination={adminLoginPath(destination)} />;
   if (path?.length) notFound();
-  const [dashboard, inventory, shipments] = await Promise.all([getAdminDashboard(), getInventorySummary(), readStaffApi<{ newOrders: number; awaitingPreparation: number; awaitingDispatch: number; dispatched: number; inTransit: number; exceptions: number; delivered: number; oldestPendingReservationMinutes: number | null }>("shipments/metrics")]);
+  const [dashboard, inventory, shipments, reconciliation] = await Promise.all([getAdminDashboard(), getInventorySummary(), readStaffApi<{ newOrders: number; awaitingPreparation: number; awaitingDispatch: number; dispatched: number; inTransit: number; exceptions: number; delivered: number; oldestPendingReservationMinutes: number | null }>("shipments/metrics"), getReconciliation()]);
   if (dashboard.status === "signed-out") redirect(adminLoginPath(destination));
   return (
     <AdminWorkspace initial={current.session}>
@@ -44,7 +44,7 @@ export default async function ProtectedAdmin({ params }: { params: Promise<{ pat
             {OrderStatusSchema.options.map((status) => (
               <li key={status}>
                 <Link
-                  href={`/admin/orders?status=${status}`}
+                  href={`/admin/orders?status=${status}${status === "new" ? "&sort=oldest" : ""}`}
                   className="block rounded-card border border-interactive bg-surface p-4 hover:bg-raised"
                 >
                   <span className="block text-sm text-secondary">{orderStatusLabels[status]}</span>
@@ -64,8 +64,8 @@ export default async function ProtectedAdmin({ params }: { params: Promise<{ pat
       <section aria-labelledby="shipment-workload" className="mt-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-4"><h2 id="shipment-workload" className="text-lg font-semibold">Delivery operations</h2><Link href="/admin/shipments" className="text-accent underline">Manage shipments</Link></div>
         {shipments.status === "ready" ? <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">{([
-          ["New requests", shipments.data.newOrders, "/admin/orders?status=new"],
-          ["Awaiting preparation", shipments.data.awaitingPreparation, "/admin/shipments"],
+          ["New requests", shipments.data.newOrders, "/admin/orders?status=new&sort=oldest"],
+          ["Awaiting preparation", shipments.data.awaitingPreparation, "/admin/shipments#waiting-title"],
           ["Awaiting dispatch", shipments.data.awaitingDispatch, "/admin/shipments?status=preparing"],
           ["Dispatched", shipments.data.dispatched, "/admin/shipments?status=dispatched"],
           ["In transit", shipments.data.inTransit, "/admin/shipments?status=in-transit"],
@@ -112,6 +112,15 @@ export default async function ProtectedAdmin({ params }: { params: Promise<{ pat
           </StatusPanel>
         )}
       </section>
+      <section aria-labelledby="reconciliation-workload" className="mt-8">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-4"><h2 id="reconciliation-workload" className="text-lg font-semibold">Launch reconciliation</h2><Link href="/admin/reconciliation" className="text-accent underline">Review exceptions</Link></div>
+        {reconciliation.status === "ready" ? <ul className="grid gap-3 sm:grid-cols-3">{([
+          ["Unverified opening stock", reconciliation.data.data.awaitingOpening.count],
+          ["Reserved balance discrepancies", reconciliation.data.data.discrepancies.count],
+          ["Open legacy commitments", reconciliation.data.data.legacyCommitments.count],
+        ] as const).map(([label, count]) => <li key={label}><Link href="/admin/reconciliation" className="block rounded-card border border-interactive bg-surface p-4"><span className="block text-sm text-secondary">{label}</span><span className="mt-2 block text-xl tabular-nums">{count}</span></Link></li>)}</ul> : <StatusPanel title="Reconciliation indicators unavailable" error><RetryAdmin /></StatusPanel>}
+      </section>
+      <p className="mt-8"><Link href="/admin/reporting" className="inline-flex min-h-11 items-center text-accent underline">Open operational report</Link></p>
     </AdminWorkspace>
   );
 }

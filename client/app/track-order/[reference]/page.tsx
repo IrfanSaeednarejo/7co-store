@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { OrderReferenceSchema, TrackingResponseSchema } from "@sevenco/shared";
 import { Container, Price, StatusPanel } from "../../../components/ui/primitives";
 import { orderApiUrl } from "../../../lib/order-data";
+import { CopyTrackingLink } from "./copy-link";
 
 export const metadata: Metadata = { title: "Order tracking", robots: { index: false, follow: false }, referrer: "no-referrer" };
 export default async function Tracking({ params }: { params: Promise<{ reference: string }> }) {
@@ -24,6 +25,7 @@ export default async function Tracking({ params }: { params: Promise<{ reference
     <h1 className="mt-4 font-serif text-3xl">Order progress</h1>
     {unavailable || !data ? <StatusPanel title="Tracking is temporarily unavailable" error>Try again shortly.</StatusPanel> : <>
       <p className="mt-4 select-all break-all font-mono">{data.reference}</p>
+      <div className="mt-2"><CopyTrackingLink /></div>
       <p className="mt-2 text-secondary">Request status: {data.requestStatus}</p>
       <section className="mt-6 rounded-card border border-interactive bg-surface p-5" aria-labelledby="shipment-title">
         <h2 id="shipment-title" className="text-xl font-semibold">Shipment</h2>
@@ -33,7 +35,7 @@ export default async function Tracking({ params }: { params: Promise<{ reference
           {data.shipment.trackingNumber && <p className="mt-1 select-all break-all">Tracking number: {data.shipment.trackingNumber}</p>}
           {data.shipment.method === "manual" && <p className="mt-2 text-secondary">Manual delivery is being handled by staff.</p>}
           {data.shipment.status === "delivery-failed" && <p className="mt-2 text-secondary">A delivery exception needs staff review.</p>}
-          {data.shipment.returnedUnits > 0 && <p className="mt-2">Returned units received: {data.shipment.returnedUnits}</p>}
+          {data.shipment.returnedUnits > 0 && <p className="mt-2">Returned units received: {data.shipment.returnedUnits}. Staff are reviewing the return.</p>}
           <ol className="mt-4 space-y-2 border-t border-interactive pt-4">
             {data.shipment.events.map((event, index) => <li key={index} className="flex flex-wrap justify-between gap-2"><span>{event.status.replaceAll("-", " ")}</span><time dateTime={event.at.toISOString()} className="text-secondary">{event.at.toLocaleString("en-PK", { timeZone: "Asia/Karachi" })}</time></li>)}
           </ol>

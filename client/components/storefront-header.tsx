@@ -25,6 +25,7 @@ export function StorefrontHeader() {
           >
             Watches
           </Link>
+          <Link href="/compare" aria-current={pathname === "/compare" ? "page" : undefined} className="inline-flex min-h-11 items-center px-2 text-sm text-secondary hover:text-primary">Compare</Link>
           <Link href="/track-order" className="inline-flex min-h-11 items-center px-3 text-sm text-secondary hover:text-primary">
             Track Order
           </Link>
@@ -51,6 +52,7 @@ export function StorefrontFooter() {
           <Link href="/catalog" className="inline-flex min-h-11 items-center hover:underline">
             Watches
           </Link>
+          <Link href="/compare" className="inline-flex min-h-11 items-center hover:underline">Compare</Link>
           <Link href="/cart" className="inline-flex min-h-11 items-center hover:underline">
             Cart
           </Link>

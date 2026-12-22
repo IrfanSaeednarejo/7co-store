@@ -4,11 +4,13 @@ import {
   InventoryResponseSchema,
   InventorySummaryResponseSchema,
   InventoryReservationsResponseSchema,
+  ReconciliationResponseSchema,
 } from "@sevenco/shared";
 import { adminRead } from "./admin-orders";
 
 export const getInventorySummary = () =>
   adminRead("inventory/summary", InventorySummaryResponseSchema);
+export const getReconciliation = () => adminRead("reconciliation", ReconciliationResponseSchema);
 export const getInventoryList = (search: string) =>
   adminRead(`inventory?${search}`, InventoryListResponseSchema);
 export const getInventoryRecord = (id: string) =>

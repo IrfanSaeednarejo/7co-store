@@ -144,6 +144,8 @@ export function AdminWorkspace({
                   Orders
                 </Link>
                 <Link href="/admin/shipments" aria-current={pathname.startsWith("/admin/shipments") ? "page" : undefined} className="inline-flex min-h-11 items-center text-sm aria-[current=page]:text-accent hover:underline">Shipments</Link>
+                <Link href="/admin/reconciliation" aria-current={pathname.startsWith("/admin/reconciliation") ? "page" : undefined} className="inline-flex min-h-11 items-center text-sm aria-[current=page]:text-accent hover:underline">Reconciliation</Link>
+                <Link href="/admin/reporting" aria-current={pathname.startsWith("/admin/reporting") ? "page" : undefined} className="inline-flex min-h-11 items-center text-sm aria-[current=page]:text-accent hover:underline">Reports</Link>
                 {["Products", "Inventory", "Categories", "Brands"].map((label) => {
                   const href = `/admin/${label.toLowerCase()}`;
                   return (
