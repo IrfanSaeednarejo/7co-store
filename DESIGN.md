@@ -1,6 +1,6 @@
 # Phase 10 design system — proposed
 
-Status: Phase 10 direction approved, implementation pending. These tokens apply to the customer storefront only. Admin screens must retain their current appearance. Existing routes, data contracts, and order flow remain authoritative. See [the UI audit](docs/ui/audit.md).
+Status: Phase 10 direction approved; navbar implemented locally, remaining sections pending. These tokens apply to the customer storefront only. Admin screens must retain their current appearance. Existing routes, data contracts, and order flow remain authoritative. See [the UI audit](docs/ui/audit.md) and [navbar evidence](docs/ui/navbar.md).
 
 ## Direction and source
 
@@ -16,7 +16,7 @@ Neon's [brand page](https://neon.com/brand) is the owner's reference for the pal
 | Raised | `surface` | `#131415` | Cards, menus, footer panels |
 | Hover | `surface-hover` | `#242628` | Hover and active surface feedback |
 | Divider | `divider` | `#303236` | Section rules |
-| Border | `border` | `#494B50` | 1 px panel and control edges |
+| Border | `border` | `#494B50` | 1 px decorative panel edges |
 | Control border | `control-border` | `#6B6E75` | Inputs and outlined controls |
 | Primary text | `text-primary` | `#E4F1EB` | Headings, body, key values |
 | Secondary text | `text-secondary` | `#C9CBCF` | Supporting copy and labels |

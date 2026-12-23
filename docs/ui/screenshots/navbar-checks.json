@@ -1,0 +1,19 @@
+{
+  "widths": [
+    320,
+    390,
+    768,
+    799,
+    800,
+    801,
+    1024,
+    1440
+  ],
+  "peakCatalogRequests": 4,
+  "adminStyle": {
+    "font": "ui-sans-serif, system-ui, sans-serif",
+    "background": "rgb(9, 10, 12)",
+    "color": "rgb(244, 243, 239)"
+  },
+  "browserErrors": []
+}

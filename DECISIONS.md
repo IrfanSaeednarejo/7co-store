@@ -103,6 +103,10 @@
 - Confirm whether Home should use a curated `featuredRank` field and whether to pursue a 3D viewer or scroll showpiece after core flows.
 - Confirm PKR display convention (`PKR 1,250` vs `Rs 1,250`) and any approved product copy/brand voice.
 
+## Phase 10 navbar approval
+
+Phase 10 navbar spec is approved: retain Sevenco Store; show eligible categories and brands using existing catalog endpoints; keep desktop Compare/Track order, move them into the mobile menu; expand search with no autocomplete/new API; sticky opaque header; mobile panel below the header with persistent search/cart access. Theme changes apply only to the storefront; admin appearance is preserved.
+
 ## Deferred
 - Phase 10 customer reviews are excluded. A curated collection from existing product data replaces the earlier exclusive-offers idea; no discount claims are authorized.
 - Consider payments, customer accounts, reviews, or wishlists only after the current scope is approved and delivered.
