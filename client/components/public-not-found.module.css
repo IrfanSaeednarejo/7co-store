@@ -1,0 +1,16 @@
+﻿@font-face { font-family: MissingInter; src: url('/fonts/inter/InterVariable.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
+.page { min-height: 70vh; padding: 4rem 0 7rem; background: #000; color: #e4f1eb; font-family: MissingInter, sans-serif; }
+.page :focus-visible { outline: 2px solid #34d59a; outline-offset: 3px; }
+.content { max-width: 44rem; margin: 0 auto; }
+.content h1 { font-size: clamp(2.75rem, 6vw, 4.5rem); line-height: 1.03; font-weight: 500; letter-spacing: -.04em; text-wrap: balance; }
+.content p { max-width: 55ch; margin-top: 1.25rem; color: #c9cbcf; line-height: 1.6; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.actions a { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: .75rem 1.5rem; font-size: .9375rem; font-weight: 600; transition: color 180ms ease, background-color 180ms ease; }
+.primary { border-radius: 999px; color: #000; background: #e4f1eb; }
+.primary:hover { background: #34d59a; }
+.secondary { color: #e4f1eb; border: 1px solid #6b6e75; border-radius: 999px; }
+.secondary:hover { background: #242628; }
+@media (min-width: 768px) { .page { padding-block: 6rem 8rem; } }
+@media (prefers-reduced-motion: reduce) { .page *, .page *::before, .page *::after { transition: none !important; } }
+.actions button { display: inline-flex; min-height: 48px; align-items: center; justify-content: center; padding: .75rem 1.5rem; font-size: .9375rem; font-weight: 600; transition: color 180ms ease, background-color 180ms ease; }
+@media (prefers-reduced-motion: reduce) { .actions button { transition: none; } }

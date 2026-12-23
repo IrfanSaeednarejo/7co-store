@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 import { useCart } from "./cart/cart-context";
 import { useNavbarData } from "./navbar-data";
 import styles from "./storefront-navbar.module.css";
+import footerStyles from "./storefront-footer.module.css";
 
 // Lucide/Feather paths; licenses retained in public/icons/navbar/LICENSE.txt.
 function Icon({ name }: { name: "search" | "cart" | "menu" | "close" | "chevron" | "arrow" }) {
@@ -420,27 +421,20 @@ export function StorefrontFooter() {
   const pathname = usePathname();
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
   return (
-    <footer className="border-t border-interactive bg-surface">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-8 gap-y-2 px-4 py-5 sm:px-6 lg:px-10">
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center text-sm font-semibold tracking-[0.08em]"
-        >
-          SEVENCO STORE
-        </Link>
-        <nav aria-label="Footer navigation" className="flex flex-wrap gap-5 text-sm text-secondary">
-          <Link href="/catalog" className="inline-flex min-h-11 items-center hover:underline">
-            Watches
-          </Link>
-          <Link href="/compare" className="inline-flex min-h-11 items-center hover:underline">
-            Compare
-          </Link>
-          <Link href="/cart" className="inline-flex min-h-11 items-center hover:underline">
-            Cart
-          </Link>
-          <Link href="/track-order" className="inline-flex min-h-11 items-center hover:underline">
-            Track Order
-          </Link>
+    <footer className={footerStyles.footer}>
+      <div className={footerStyles.inner}>
+        <Link href="/" className={footerStyles.brand}>Sevenco Store</Link>
+        <nav aria-label="Footer navigation" className={footerStyles.navigation}>
+          <div className={footerStyles.group}>
+            <h2>Shop</h2>
+            <Link href="/catalog">Watches</Link>
+            <Link href="/compare">Compare</Link>
+          </div>
+          <div className={footerStyles.group}>
+            <h2>Orders</h2>
+            <Link href="/cart">Cart</Link>
+            <Link href="/track-order">Track order</Link>
+          </div>
         </nav>
       </div>
     </footer>
