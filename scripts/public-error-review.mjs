@@ -1,0 +1,12 @@
+﻿import {spawn} from 'node:child_process';
+import {setTimeout as delay} from 'node:timers/promises';
+import {chromium} from '../client/node_modules/playwright/index.mjs';
+import assert from 'node:assert/strict';
+let broken=true;const next=spawn(process.execPath,['../node_modules/next/dist/bin/next','start','--port','3133'],{cwd:'client',stdio:'ignore',windowsHide:true});let browser;
+try{
+ for(let i=0;i<80;i++){try{await fetch('http://127.0.0.1:3133/compare');break}catch{await delay(250);if(i===79)throw Error('Next did not start')}}
+ browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+ async function fixture(width){const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});await page.addInitScript(()=>localStorage.setItem('sevenco.compare.v1',JSON.stringify(['synthetic-watch'])));await page.route('**/api/compare',route=>route.fulfill({json:{data:broken?'synthetic-malformed-secret':[{slug:'synthetic-watch',state:'missing'}]}}));return page}
+ for(const width of [320,375,390,768,1024,1440,1920]){const page=await fixture(width);await page.goto('http://127.0.0.1:3133/compare',{waitUntil:'networkidle'});await page.getByRole('heading',{name:'Something went wrong'}).waitFor();assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,`overflow ${width}`);assert.equal(await page.getByText('synthetic-malformed-secret').count(),0);assert.equal(await page.getByRole('link',{name:'Browse watches'}).getAttribute('href'),'/catalog');await page.screenshot({path:`docs/ui/screenshots/public-error-${width}.png`,fullPage:true});await page.close()}
+ const page=await fixture(390);await page.goto('http://127.0.0.1:3133/compare',{waitUntil:'networkidle'});await page.getByRole('heading',{name:'Something went wrong'}).waitFor();broken=false;const retry=page.getByRole('button',{name:'Try again'});await retry.focus();assert.equal(await retry.evaluate(e=>document.activeElement===e),true);await page.keyboard.press('Enter');await page.getByText('No longer published').waitFor();await page.goto('http://127.0.0.1:3133/admin/login',{waitUntil:'networkidle'});assert.equal(await page.getByRole('heading',{name:'Something went wrong'}).count(),0);console.log('PASS: comparison boundary, seven widths, safe message, keyboard retry, recovery and admin login exclusion.');
+}finally{if(browser)await browser.close();next.kill()}
