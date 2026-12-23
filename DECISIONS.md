@@ -104,6 +104,7 @@
 - Confirm PKR display convention (`PKR 1,250` vs `Rs 1,250`) and any approved product copy/brand voice.
 
 ## Deferred
+- Phase 10 customer reviews are excluded. A curated collection from existing product data replaces the earlier exclusive-offers idea; no discount claims are authorized.
 - Consider payments, customer accounts, reviews, or wishlists only after the current scope is approved and delivered.
 - Split shipments, partial dispatch, automatic courier integrations, automated messaging, refund processing, and customer account based reference recovery.
 # D-016: Phase 9 application-only readiness boundary

@@ -1,5 +1,12 @@
 # Progress
 
+## Phase 10 UI redesign — audit and design plan
+
+- Owner approved the audit and design direction with Sevenco Store retained; added `#6B6E75` control border and contrast-checked error/warning tokens, clarified Neon sourcing, removed Phase 10 reviews/discount offers, and limited the theme to the storefront. Navbar planning is next; no UI code has been approved.
+- Audited the customer UI and shared components from source; recorded findings and data/policy boundaries in `docs/ui/audit.md`. No rendered-browser review was performed at this planning stage.
+- Replaced the prior brass/serif `DESIGN.md` draft with proposed black/green, Inter/Geist Mono tokens and shared component contracts, cross-checked against Neon's published brand colors. No application code, backend, route, API, data model, or business logic changed.
+- Landing section research, questions, spec, assets, headline options, approval, implementation, and build remain pending under the owner's one-section-at-a-time workflow.
+
 ## Phase 9 application readiness — local checks complete, data gate remains
 - Recovered branch `main` at `24093515c077713ea25e40df3eb52cb920cc47b4` with Phase 8 client/server files uncommitted. During Phase 9 verification, three further commits appeared externally; current HEAD is `b8b1545ab2ceadc6292fa101a9a1d5b940261f63`. They included some concurrently written Phase 9 diagnostics and the index rehearsal. Preserve them. The remaining documentation and reconciliation refinements are uncommitted; no commit was initiated in this session, and no push, deployment, provider inspection or production data change was performed here.
 - Baseline lint, typecheck, build and all five integration suites passed. Full local browser suite passed at 1440 px and reduced-motion 390 px for storefront, checkout, last-unit contention, staff processing, shipment, tracking and reports.
