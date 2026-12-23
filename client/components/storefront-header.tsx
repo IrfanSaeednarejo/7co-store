@@ -2,35 +2,415 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CartTrigger } from "./cart/cart-state";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCart } from "./cart/cart-context";
+import { useNavbarData } from "./navbar-data";
+import styles from "./storefront-navbar.module.css";
+
+// Lucide/Feather paths; licenses retained in public/icons/navbar/LICENSE.txt.
+function Icon({ name }: { name: "search" | "cart" | "menu" | "close" | "chevron" | "arrow" }) {
+  const paths = {
+    search: (
+      <>
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </>
+    ),
+    cart: (
+      <>
+        <path d="m3 3 2 2h2l3 12h9l3-10H7" />
+        <circle cx="11" cy="21" r="1" />
+        <circle cx="19" cy="21" r="1" />
+      </>
+    ),
+    menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+    close: <path d="m6 6 12 12M6 18 18 6" />,
+    chevron: <path d="m6 9 6 6 6-6" />,
+    arrow: <path d="M4 12h16m-6-6 6 6-6 6" />,
+  };
+  return (
+    <svg
+      className={styles.icon}
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {paths[name]}
+    </svg>
+  );
+}
 
 export function StorefrontHeader() {
   const pathname = usePathname();
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
+  return <Navbar key={pathname} pathname={pathname} />;
+}
+
+function Navbar({ pathname }: { pathname: string }) {
+  const [panel, setPanel] = useState<"browse" | "search" | null>(null);
+  const [draft, setDraft] = useState("");
+  const header = useRef<HTMLElement>(null);
+  const browseButton = useRef<HTMLButtonElement>(null);
+  const searchButton = useRef<HTMLButtonElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+  const status = useRef<HTMLParagraphElement>(null);
+  const data = useNavbarData();
+  const { lines, openDrawer } = useCart();
+  const count = lines.reduce((total, line) => total + BigInt(line.quantity), BigInt(0));
+  const subscribe = useCallback((notify: () => void) => {
+    const media = window.matchMedia("(min-width: 50rem)");
+    const change = () => {
+      const active = document.activeElement;
+      const fromSearch = active instanceof HTMLElement && active.closest("#store-search");
+      const restore =
+        active instanceof HTMLElement &&
+        (active.closest("[data-nav-panel]") ||
+          active === browseButton.current ||
+          active.closest("[data-desktop-links]"));
+      setPanel(null);
+      notify();
+      if (restore)
+        requestAnimationFrame(() => (fromSearch ? searchButton : browseButton).current?.focus());
+    };
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  const desktop = useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia("(min-width: 50rem)").matches,
+    () => false,
+  );
+  const search = useSyncExternalStore(
+    useCallback((notify: () => void) => {
+      window.addEventListener("popstate", notify);
+      return () => window.removeEventListener("popstate", notify);
+    }, []),
+    () => window.location.search,
+    () => "",
+  );
+  const selected = new URLSearchParams(search);
+
+  useEffect(() => {
+    const element = header.current;
+    if (!element) return;
+    const resize = new ResizeObserver(() =>
+      element.style.setProperty("--navbar-height", `${element.getBoundingClientRect().height}px`),
+    );
+    resize.observe(element);
+    const outside = (event: PointerEvent) => {
+      if (!element.contains(event.target as Node)) setPanel(null);
+    };
+    const history = () => {
+      setPanel(null);
+      setDraft("");
+    };
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("popstate", history);
+    return () => {
+      resize.disconnect();
+      document.removeEventListener("pointerdown", outside);
+      window.removeEventListener("popstate", history);
+    };
+  }, []);
+  useEffect(() => {
+    if (panel === "search") searchInput.current?.focus();
+  }, [panel]);
+
+  function close(restore = true) {
+    if (restore) (panel === "search" ? searchButton : browseButton).current?.focus();
+    setPanel(null);
+  }
+  const hasErrors = data.failed.length > 0 || data.entries.some((entry) => entry.state === "error");
+  const hasMore = data.entries.some((entry) => entry.state === "unchecked");
+  const hasLinks = data.entries.some((entry) => entry.state === "ready");
+  async function loadFromButton(button: HTMLButtonElement, retry: boolean) {
+    const wasFocused = document.activeElement === button;
+    await data.load(retry);
+    requestAnimationFrame(() => {
+      if (wasFocused && !button.isConnected && document.activeElement === document.body)
+        status.current?.focus();
+    });
+  }
+  const utilityLinks = (
+    <>
+      <Link
+        href="/compare"
+        className={styles.control}
+        aria-current={pathname === "/compare" ? "page" : undefined}
+        onClick={() => close(false)}
+      >
+        Compare
+      </Link>
+      <Link
+        href="/track-order"
+        className={styles.control}
+        aria-current={pathname === "/track-order" ? "page" : undefined}
+        onClick={() => close(false)}
+      >
+        Track order
+      </Link>
+    </>
+  );
+  const browse = (
+    <div>
+      <button
+        ref={browseButton}
+        type="button"
+        className={styles.control}
+        aria-label={desktop ? "Watches" : panel === "browse" ? "Close menu" : "Open menu"}
+        aria-expanded={panel === "browse"}
+        aria-controls="store-browse"
+        onClick={() => {
+          setPanel(panel === "browse" ? null : "browse");
+          if (!data.started) void data.load();
+        }}
+      >
+        {desktop ? (
+          <>
+            Watches <Icon name="chevron" />
+          </>
+        ) : (
+          <Icon name={panel === "browse" ? "close" : "menu"} />
+        )}
+      </button>
+      {panel === "browse" && (
+        <div id="store-browse" data-nav-panel className={styles.panel}>
+          <nav aria-label="Browse watches" className={styles.panelInner}>
+            <div className={styles.panelTop}>
+              <Link href="/catalog" className={styles.all} onClick={() => close(false)}>
+                All watches <Icon name="arrow" />
+              </Link>
+              <button
+                type="button"
+                className={styles.control}
+                aria-label="Close browsing"
+                onClick={() => close()}
+              >
+                <Icon name="close" />
+              </button>
+            </div>
+            <div className={styles.groups}>
+              {(["categories", "brands"] as const).map((kind) => {
+                const entries = data.entries.filter(
+                  (entry) => entry.kind === kind && entry.state === "ready",
+                );
+                const pending =
+                  (data.busy && data.entries.length === 0) ||
+                  data.entries.some((entry) => entry.kind === kind && entry.state === "unchecked");
+                return entries.length > 0 || pending ? (
+                  <section key={kind} className={styles.group} aria-labelledby={`nav-${kind}`}>
+                    <h2 id={`nav-${kind}`}>{kind === "categories" ? "Categories" : "Brands"}</h2>
+                    {entries.length === 0 && pending && (
+                      <div aria-hidden="true" className={styles.placeholder}>
+                        <span />
+                        <span />
+                      </div>
+                    )}
+                    <ul className={styles.list}>
+                      {entries.map((entry) => (
+                        <li key={entry.slug}>
+                          <Link
+                            href={`/catalog?${kind === "categories" ? "category" : "brand"}=${encodeURIComponent(entry.slug)}`}
+                            aria-current={
+                              pathname === "/catalog" &&
+                              selected.get(kind === "categories" ? "category" : "brand") ===
+                                entry.slug
+                                ? "page"
+                                : undefined
+                            }
+                            onClick={() => close(false)}
+                          >
+                            {entry.name}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                ) : null;
+              })}
+            </div>
+            <p
+              ref={status}
+              tabIndex={-1}
+              role="status"
+              className={`${styles.status} ${hasErrors ? styles.error : ""}`}
+            >
+              {data.busy
+                ? "Loading browsing links…"
+                : hasErrors
+                  ? hasLinks
+                    ? "Some browsing links couldn't load."
+                    : "Browsing links couldn't load."
+                  : hasMore
+                    ? "More browsing links are available."
+                    : !hasLinks
+                      ? "No collections to browse yet."
+                      : "Browsing links loaded."}
+            </p>
+            <div className={styles.actions}>
+              {hasErrors && (
+                <button
+                  className={`${styles.control} ${styles.outline}`}
+                  aria-disabled={data.busy}
+                  onClick={(event) => {
+                    if (!data.busy) void loadFromButton(event.currentTarget, true);
+                  }}
+                >
+                  Retry
+                </button>
+              )}
+              {hasMore && (
+                <button
+                  className={`${styles.control} ${styles.outline}`}
+                  aria-disabled={data.busy}
+                  onClick={(event) => {
+                    if (!data.busy) void loadFromButton(event.currentTarget, false);
+                  }}
+                >
+                  Load more
+                </button>
+              )}
+            </div>
+            {!desktop && <div className={styles.mobileLinks}>{utilityLinks}</div>}
+          </nav>
+        </div>
+      )}
+    </div>
+  );
   return (
-    <header className="border-b border-interactive">
-      <div className="mx-auto flex h-16 max-w-7xl items-center px-5 sm:px-8">
+    <header
+      ref={header}
+      className={styles.header}
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && panel) {
+          event.preventDefault();
+          close();
+        }
+      }}
+      onBlur={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node))
+          setPanel(null);
+      }}
+    >
+      <a
+        className={styles.skip}
+        href="#main-content"
+        onClick={(event) => {
+          const main = document.querySelector("main");
+          if (main) {
+            event.preventDefault();
+            close(false);
+            main.tabIndex = -1;
+            main.focus({ preventScroll: true });
+            main.scrollIntoView();
+            window.scrollBy(0, -(header.current?.offsetHeight ?? 0));
+          }
+        }}
+      >
+        Skip to content
+      </a>
+      <div className={styles.row}>
         <Link
           href="/"
           aria-label="Sevenco Store home"
-          className="rounded-control text-sm font-semibold tracking-[0.08em]"
+          className={styles.wordmark}
+          onClick={() => close(false)}
         >
-          SEVENCO STORE
+          Sevenco Store
         </Link>
-        <nav aria-label="Main navigation" className="ml-auto flex items-center gap-1 sm:gap-3">
-          <Link
-            href="/catalog"
-            aria-current={pathname === "/catalog" ? "page" : undefined}
-            className="inline-flex min-h-11 items-center px-3 text-sm text-secondary hover:text-primary"
+        {desktop && browse}
+        {desktop && (
+          <nav aria-label="Main navigation" data-desktop-links>
+            {utilityLinks}
+          </nav>
+        )}
+        <div className={styles.utilities}>
+          <div>
+            <button
+              type="button"
+              ref={searchButton}
+              aria-label="Search watches"
+              aria-expanded={panel === "search"}
+              aria-controls="store-search"
+              className={styles.control}
+              onClick={() => setPanel(panel === "search" ? null : "search")}
+            >
+              <Icon name="search" />
+            </button>
+            {panel === "search" && (
+              <div id="store-search" data-nav-panel className={styles.panel}>
+                <div className={styles.panelInner}>
+                  <form
+                    role="search"
+                    action="/catalog"
+                    method="get"
+                    className={styles.searchForm}
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const query = draft.trim();
+                      window.location.assign(
+                        query ? `/catalog?q=${encodeURIComponent(query)}` : "/catalog",
+                      );
+                    }}
+                  >
+                    <label className={styles.searchLabel} htmlFor="navbar-search">
+                      Search watches
+                    </label>
+                    <div className={styles.searchRow}>
+                      <input
+                        ref={searchInput}
+                        id="navbar-search"
+                        className={styles.searchInput}
+                        type="search"
+                        name="q"
+                        value={draft}
+                        onChange={(event) => setDraft(event.target.value)}
+                        maxLength={100}
+                        autoComplete="off"
+                        placeholder="Search by name or reference"
+                      />
+                      <button type="submit" className={`${styles.control} ${styles.submit}`}>
+                        Go
+                      </button>
+                    </div>
+                    <div className={styles.searchClose}>
+                      <button
+                        type="button"
+                        className={styles.control}
+                        aria-label="Close search"
+                        onClick={() => close()}
+                      >
+                        <Icon name="close" />
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
+          </div>
+          <button
+            type="button"
+            className={`${styles.control} ${styles.cart}`}
+            aria-label={count > BigInt(0) ? `Open cart, ${count} items` : "Open cart"}
+            aria-haspopup="dialog"
+            onClick={(event) => {
+              close(false);
+              openDrawer(event.currentTarget);
+            }}
           >
-            Watches
-          </Link>
-          <Link href="/compare" aria-current={pathname === "/compare" ? "page" : undefined} className="inline-flex min-h-11 items-center px-2 text-sm text-secondary hover:text-primary">Compare</Link>
-          <Link href="/track-order" className="inline-flex min-h-11 items-center px-3 text-sm text-secondary hover:text-primary">
-            Track Order
-          </Link>
-          <CartTrigger />
-        </nav>
+            <Icon name="cart" />
+            {count > BigInt(0) && (
+              <span className={styles.count} aria-hidden="true">
+                {count > BigInt(99) ? "99+" : count.toString()}
+              </span>
+            )}
+          </button>
+        </div>
+        {!desktop && browse}
       </div>
     </header>
   );
@@ -52,11 +432,15 @@ export function StorefrontFooter() {
           <Link href="/catalog" className="inline-flex min-h-11 items-center hover:underline">
             Watches
           </Link>
-          <Link href="/compare" className="inline-flex min-h-11 items-center hover:underline">Compare</Link>
+          <Link href="/compare" className="inline-flex min-h-11 items-center hover:underline">
+            Compare
+          </Link>
           <Link href="/cart" className="inline-flex min-h-11 items-center hover:underline">
             Cart
           </Link>
-          <Link href="/track-order" className="inline-flex min-h-11 items-center hover:underline">Track Order</Link>
+          <Link href="/track-order" className="inline-flex min-h-11 items-center hover:underline">
+            Track Order
+          </Link>
         </nav>
       </div>
     </footer>
