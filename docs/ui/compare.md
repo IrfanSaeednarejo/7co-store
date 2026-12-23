@@ -21,3 +21,10 @@ Use the existing semantic table with column and row headers. Apply storefront-sc
 ## States and verification
 
 Retain loading, no selections, failed request and retry, missing or archived selection, absent specification, and populated state. Use synthetic API responses to test add/remove/clear, current prices and availability, missing entries, error and retry, table keyboard scrolling, no page-level overflow, reduced motion, and seven requested viewport widths. Verify admin isolation and run lint/build. Record untested real catalog data, accessibility tooling and performance. No production data, deployments or commits.
+
+
+## Implementation and review
+
+Implemented locally with route-scoped styles and the existing semantic table and selection logic. Lint and production build passed. Browser tests using intercepted synthetic comparison responses covered seven widths, page-level overflow, missing selection, keyboard focus and horizontal scrolling, removal, clear, and error retry. Mobile and desktop screenshots were inspected. The first mobile capture exposed collapsed row labels; a minimum width and mobile scroll hint were added, then the checks were repeated.
+
+The fixtures contained no photography and did not exercise the real catalog API or adding a fourth product. Automated accessibility, full assistive-technology review, performance and a separate admin visual comparison remain unverified. No deployment or commit.

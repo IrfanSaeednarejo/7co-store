@@ -1,5 +1,19 @@
 # Progress
 
+- Public segment error boundaries implemented after proposal approval. Lint/build and a synthetic comparison-boundary failure/retry passed at seven widths; other boundaries were compiled but not individually triggered. Homepage/root errors remain outside the slice. See `docs/ui/public-errors.md`; no deployment or commit.
+
+- Public not-found slice approved by the user, with documented verification limitations. Prepared `docs/ui/public-errors.md`; runtime error boundaries remain unchanged pending proposal review.
+
+- Public and tracking not-found states implemented after proposal approval. Lint/build and browser checks passed for seven widths, public 404/noindex, tracking/product/receipt 404 and unauthenticated admin exclusion. Remaining checks are documented in `docs/ui/public-not-found.md`; no deployment or commit.
+
+- Footer slice approved by the user, with documented verification limitations. Prepared `docs/ui/public-not-found.md`; public not-found routing remains unchanged pending proposal review.
+
+- Storefront footer redesign implemented after proposal approval. Lint/build and browser checks passed at seven widths for destinations, target heights, keyboard navigation and admin footer exclusion; see `docs/ui/footer.md` for limits. No deployment or commit.
+
+- Comparison slice approved by the user, with documented verification limitations. Prepared `docs/ui/footer.md`; shared footer remains unchanged pending proposal review.
+
+- Comparison redesign implemented after proposal approval. Lint/build and synthetic browser checks passed for seven widths, missing selection, keyboard scrolling, removal, clear and retry. A collapsed mobile row-label issue was fixed and retested. Remaining checks are in `docs/ui/compare.md`; no deployment or commit.
+
 - Tracking slice approved by the user, with documented verification limitations. Prepared `docs/ui/compare.md`; comparison UI remains unchanged pending proposal review.
 
 - Tracking entry/detail redesign implemented after proposal approval. Lint/build and isolated synthetic browser checks passed for seven widths, validation/keyboard submit, copy feedback, events, legacy, 404, error and privacy metadata. Remaining checks are documented in `docs/ui/tracking.md`. No deployment or commit.
