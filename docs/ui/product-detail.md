@@ -38,3 +38,11 @@ Use existing Cloudinary media from product records; no new photography, fabricat
 ## Acceptance and verification
 
 Verify 320, 375, 390, 768, 1024, 1440 and 1920 CSS px with synthetic products including long names, one/multiple/missing/broken images, no specs, unavailable product and quantity limits. Verify keyboard and touch gallery, enlargement focus, comparison, invalid quantity, add-to-cart and drawer, failure/retry, unknown slug, metadata and JSON-LD. Inspect screenshots, test reduced motion and no overflow, run lint, strict build and applicable regression checks. Use an isolated API; never create real orders. Record limitations for real photography, automated accessibility, performance and admin visual comparison. Previous catalog data-correctness and admin checks remain open independently.
+
+## Implementation and review
+
+Implemented locally after approval. Gallery precedes the summary on mobile; desktop keeps a two-column layout. The existing illustrative viewer is retained after the product information, with its disclaimer. Product CSS is scoped to the route; the gallery, purchase logic, data contracts and metadata implementation remain intact.
+
+Lint and production build (including TypeScript) passed. Against an isolated synthetic API, the production-mode browser run checked seven widths for horizontal overflow and page errors, gallery next, enlargement and Escape focus return, browser quantity limit, add-to-cart drawer opening, unavailable button, API error state and a missing product's HTTP 404. [Mobile](screenshots/product-390.png) and [desktop](screenshots/product-1440.png) captures were visually inspected. Images in these captures are synthetic one-pixel placeholders, not product photography.
+
+A proposed route-level loading skeleton was removed after testing showed it caused a streamed missing product to return HTTP 200 instead of 404. Preserving 404 takes priority; there is no new product loading skeleton. Remaining checks include touch swipe, long names and missing/broken image states, related products, actual cart revalidation, live imagery, structured data verification, automated accessibility, performance and an admin visual comparison. No deployment or commit.
