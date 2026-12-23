@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { CartContents } from "../../components/cart/cart-contents";
 import { Container } from "../../components/ui/primitives";
+import styles from "../../components/cart/cart.module.css";
 
 export function CartPage({
   returnedFromEmptyCheckout = false,
@@ -12,11 +13,11 @@ export function CartPage({
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
-    <main className="py-8 sm:py-12">
+    <main className={styles.page}>
       <Container>
         <nav
           aria-label="Breadcrumb"
-          className="mb-5 flex items-center gap-2 text-sm text-secondary"
+          className={styles.breadcrumb}
         >
           <Link href="/catalog" className="inline-flex min-h-11 items-center hover:underline">
             Watches
@@ -24,7 +25,7 @@ export function CartPage({
           <span aria-hidden="true">/</span>
           <span aria-current="page">Cart</span>
         </nav>
-        <h1 tabIndex={-1} ref={heading} className="mb-8 font-serif text-3xl sm:text-4xl">
+        <h1 tabIndex={-1} ref={heading} className={styles.pageTitle}>
           Your cart
         </h1>
         {returnedFromEmptyCheckout && (

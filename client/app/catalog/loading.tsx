@@ -1,4 +1,4 @@
-﻿import { Container } from "../../components/ui/primitives";
+import { Container } from "../../components/ui/primitives";
 import styles from "./catalog.module.css";
 
 export default function CatalogLoading() {
@@ -7,7 +7,7 @@ export default function CatalogLoading() {
       <Container>
         <div className={styles.heading}><h1>Watches</h1></div>
         <p role="status" className="mb-4 text-secondary">
-          Loading watchesâ€¦
+          Loading watches…
         </p>
         <div aria-hidden="true" className="grid grid-cols-2 gap-4 lg:grid-cols-3">
           {[1, 2, 3].map((item) => (

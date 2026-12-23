@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Container } from "../../../components/ui/primitives";
+import styles from "./product.module.css";
 
 export default function ProductNotFound() {
   return (
-    <main className="py-14 sm:py-20">
+    <main className={styles.product}>
       <Container>
-        <h1 className="font-serif text-3xl">Watch not found</h1>
+        <h1 className={styles.errorTitle}>Watch not found</h1>
         <p className="mt-3 text-secondary">This watch may no longer be listed.</p>
         <Link
           href="/catalog"

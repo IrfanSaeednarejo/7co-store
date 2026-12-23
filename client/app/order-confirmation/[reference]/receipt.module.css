@@ -1,0 +1,27 @@
+﻿@font-face { font-family: ReceiptInter; src: url('/fonts/inter/InterVariable.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
+.receipt { min-height: 70vh; padding: 3rem 0 6rem; background: #000; color: #e4f1eb; font-family: ReceiptInter, sans-serif; }
+.receipt :focus-visible { outline: 2px solid #34d59a; outline-offset: 3px; }
+.receipt ::selection { color: #000; background: #34d59a; }
+.content { max-width: 44rem; margin: 0 auto; }
+.title { margin-bottom: 1.25rem; font-size: clamp(2.75rem, 6vw, 4.5rem); line-height: 1.03; font-weight: 500; letter-spacing: -.04em; text-wrap: balance; }
+.intro { max-width: 55ch; margin-bottom: 2rem; color: #c9cbcf; line-height: 1.6; }
+.reference { margin: 2rem 0 3rem; padding: 1.5rem; background: #131415; border: 1px solid #494b50; }
+.reference h2, .sectionTitle { font-size: 1.25rem; font-weight: 500; letter-spacing: -.02em; }
+.reference p { line-height: 1.6; }
+.items { margin-bottom: 2rem; }
+.sectionTitle { margin-bottom: 1rem; }
+.receipt :global(.text-secondary) { color: #c9cbcf; }
+.receipt :global(.text-success) { color: #a8e8cc; }
+.receipt :global(.text-error) { color: #ff7a85; }
+.receipt :global(.text-accent) { color: #34d59a; }
+.receipt :global(.border-interactive), .receipt :global(.divide-interactive) > :not([hidden]) ~ :not([hidden]) { border-color: #494b50; }
+.receipt :global(.border-muted) { border-color: #6b6e75; }
+.receipt :global(.bg-surface) { background: #131415; }
+.receipt :global(.rounded-card) { border-radius: 0; }
+.receipt :global(a.bg-accent) { min-height: 48px; border-radius: 999px; background: #e4f1eb; color: #000; }
+.receipt :global(a.bg-accent:hover) { background: #34d59a; }
+.receipt a, .receipt button { transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease; }
+@media (min-width: 768px) { .receipt { padding-block: 5rem 7rem; } }
+@media (prefers-reduced-motion: reduce) { .receipt *, .receipt *::before, .receipt *::after { transition: none !important; } }
+
+.track { display: inline-flex; min-height: 48px; align-items: center; margin: 0 1.5rem 1.5rem 0; color: #34d59a; text-decoration: underline; text-underline-offset: .25em; }

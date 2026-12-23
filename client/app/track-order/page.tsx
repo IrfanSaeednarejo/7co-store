@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { OrderReferenceSchema } from "@sevenco/shared";
 import { Container } from "../../components/ui/primitives";
+import styles from "./tracking.module.css";
 
 export default function TrackOrderEntry() {
   const router = useRouter();
@@ -16,10 +17,10 @@ export default function TrackOrderEntry() {
     setError("");
     router.push(`/track-order/${encodeURIComponent(value)}`);
   }
-  return <main className="py-12"><Container><div className="mx-auto max-w-xl">
-    <h1 className="font-serif text-3xl">Track Order</h1>
-    <p className="mt-3 text-secondary">Enter the private reference from your order receipt. Anyone with this reference can view your order progress.</p>
-    <form onSubmit={submit} className="mt-6 space-y-4">
+  return <main className={styles.tracking}><Container><div className={styles.content}>
+    <h1 className={styles.title}>Track Order</h1>
+    <p className={styles.intro}>Enter the private reference from your order receipt. Anyone with this reference can view your order progress.</p>
+    <form onSubmit={submit} className={`${styles.entryForm} space-y-4`}>
       <label htmlFor="tracking-reference" className="block font-medium">Private order reference</label>
       <input id="tracking-reference" value={reference} onChange={(event) => setReference(event.target.value)} autoComplete="off" spellCheck={false}
         aria-invalid={Boolean(error)} aria-describedby={error ? "tracking-error" : undefined}

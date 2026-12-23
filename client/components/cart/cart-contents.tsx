@@ -7,6 +7,7 @@ import { clearCart, removeCartLine, updateCartLine, type CartLine } from "../../
 import { actionClass, Button, Price, StatusPanel } from "../ui/primitives";
 import { TextField } from "../ui/text-field";
 import { useCart } from "./cart-context";
+import styles from "./cart.module.css";
 
 const secondaryLink = `${actionClass} border border-muted bg-surface text-primary hover:bg-raised`;
 const primaryLink = `${actionClass} bg-accent text-canvas hover:bg-accent-hover`;
@@ -48,7 +49,7 @@ function CartItem({ line, afterRemove }: { line: CartLine; afterRemove: () => vo
   }
 
   return (
-    <li className="border-b border-interactive py-5 first:pt-0">
+    <li className={`${styles.item} border-b border-interactive py-5 first:pt-0`}>
       <div className="flex min-w-0 items-start gap-4">
         <div className="relative aspect-square w-16 shrink-0 overflow-hidden rounded-card bg-raised sm:w-20">
           {image ? (
@@ -261,7 +262,7 @@ export function CartContents({
       </section>
       <section
         aria-label="Cart summary"
-        className="rounded-card border border-interactive bg-surface p-4 sm:p-5"
+        className={`${styles.summary} rounded-card border border-interactive bg-surface p-4 sm:p-5`}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
           <SummaryHeading className="font-semibold">

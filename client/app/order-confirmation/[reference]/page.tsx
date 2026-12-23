@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { actionClass, Container, Price, StatusPanel } from "../../../components/ui/primitives";
 import { readConfirmation } from "../../../lib/order-data";
 import { ReceiptControls } from "./receipt-controls";
+import styles from "./receipt.module.css";
 
 export const metadata: Metadata = {
   title: "Order request receipt",
@@ -18,20 +19,20 @@ export default async function ConfirmationPage({
   const result = await readConfirmation((await params).reference);
   if (result.status === "missing") notFound();
   return (
-    <main className="py-10 sm:py-16">
+    <main className={styles.receipt}>
       <Container>
-        <div className="mx-auto max-w-2xl">
+        <div className={styles.content}>
           {result.status === "error" ? (
             <>
-              <h1 className="mb-4 font-serif text-3xl">Order request receipt</h1>
+              <h1 className={styles.title}>Order request receipt</h1>
               <StatusPanel title="This receipt is temporarily unavailable" error>
                 <ReceiptControls />
               </StatusPanel>
             </>
           ) : (
             <>
-              <h1 className="mb-3 font-serif text-3xl sm:text-4xl">Order request received</h1>
-              <p className="mb-6 max-w-prose text-secondary">
+              <h1 className={styles.title}>Order request received</h1>
+              <p className={styles.intro}>
                 Sevenco Store will contact you about the request. Keep this reference for your
                 records.
               </p>
@@ -43,7 +44,7 @@ export default async function ConfirmationPage({
               )}
               <section
                 aria-labelledby="reference-title"
-                className="mb-6 rounded-card border border-interactive bg-surface p-4 sm:p-5"
+                className={styles.reference}
               >
                 <h2 id="reference-title" className="mb-2 font-semibold">
                   Order reference
@@ -53,8 +54,8 @@ export default async function ConfirmationPage({
                 </p>
                 <ReceiptControls reference={result.order.reference} />
               </section>
-              <section aria-labelledby="receipt-items" className="mb-6">
-                <h2 id="receipt-items" className="mb-2 text-lg font-semibold">
+              <section aria-labelledby="receipt-items" className={styles.items}>
+                <h2 id="receipt-items" className={styles.sectionTitle}>
                   Requested watches
                 </h2>
                 <ul className="divide-y divide-interactive">
@@ -99,7 +100,7 @@ export default async function ConfirmationPage({
                   </>
                 )}
               </section>
-              <Link href={`/track-order/${encodeURIComponent(result.order.reference)}`} className="mb-6 inline-flex min-h-11 items-center text-accent underline">Track this order</Link>
+              <Link href={`/track-order/${encodeURIComponent(result.order.reference)}`} className={styles.track}>Track this order</Link>
             </>
           )}
           <Link
@@ -113,3 +114,4 @@ export default async function ConfirmationPage({
     </main>
   );
 }
+

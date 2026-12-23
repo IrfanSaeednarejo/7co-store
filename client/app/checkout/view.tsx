@@ -16,6 +16,7 @@ import { actionClass, Button, Container, Price, StatusPanel } from "../../compon
 import { TextField } from "../../components/ui/text-field";
 import { removeSubmittedCartLines } from "../../lib/cart-handoff";
 import { forgetAttempt, getAttempt, type Attempt } from "./order-attempt";
+import styles from "./checkout.module.css";
 
 const contactFields = [
   {
@@ -277,11 +278,11 @@ export function Checkout() {
   }
 
   return (
-    <main className="py-8 sm:py-12">
+    <main className={styles.checkout}>
       <Container>
         <nav
           aria-label="Breadcrumb"
-          className="mb-5 flex items-center gap-2 text-sm text-secondary"
+          className={styles.breadcrumb}
         >
           <Link href="/cart" className="inline-flex min-h-11 items-center hover:underline">
             Cart
@@ -289,8 +290,8 @@ export function Checkout() {
           <span aria-hidden="true">/</span>
           <span aria-current="page">Checkout</span>
         </nav>
-        <h1 className="mb-4 font-serif text-3xl sm:text-4xl">Checkout</h1>
-        <p className="mb-7 max-w-prose text-secondary">
+        <h1 className={styles.title}>Checkout</h1>
+        <p className={styles.intro}>
           Send an order request. Sevenco Store will contact you to confirm availability and delivery
           details. No payment is taken online.
         </p>
@@ -310,7 +311,7 @@ export function Checkout() {
             onSubmit={submit}
             method="post"
             noValidate
-            className="grid max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]"
+            className={`${styles.form} grid max-w-6xl items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]`}
           >
             <div className="min-w-0 space-y-7">
               {visibleFailure && (
@@ -433,7 +434,7 @@ export function Checkout() {
             </div>
             <section
               aria-labelledby="checkout-summary"
-              className="min-w-0 rounded-card border border-interactive bg-surface p-4 sm:p-5"
+              className={`${styles.summary} min-w-0 rounded-card border border-interactive bg-surface p-4 sm:p-5`}
             >
               <h2 id="checkout-summary" className="mb-4 text-lg font-semibold">
                 Order summary

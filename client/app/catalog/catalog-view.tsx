@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -208,7 +208,7 @@ export function CatalogView({
       </form>
       {filtersUnavailable && !unavailable && (
         <div className="mb-5">
-          <StatusPanel title="Some filter options couldnâ€™t load" error>
+          <StatusPanel title="Some filter options couldn’t load" error>
             <Button variant="secondary" onClick={() => startTransition(() => router.refresh())}>
               Reload filters
             </Button>
@@ -232,7 +232,7 @@ export function CatalogView({
         <section aria-label="Catalog results" className={styles.results}>
           <p className="mb-3 text-sm text-secondary" role="status">
             {pending
-              ? "Updating watchesâ€¦"
+              ? "Updating watches…"
               : result
                 ? `${result.meta.totalItems} ${result.meta.totalItems === 1 ? "watch" : "watches"}`
                 : ""}
@@ -249,7 +249,7 @@ export function CatalogView({
                       >
                         <span className="sr-only">Remove filter: </span>
                         <span>
-                          {label} <span aria-hidden="true">Ã—</span>
+                          {label} <span aria-hidden="true">×</span>
                         </span>
                       </Link>
                     </li>

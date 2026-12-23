@@ -1,0 +1,28 @@
+﻿@font-face { font-family: TrackingInter; src: url('/fonts/inter/InterVariable.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
+.tracking { min-height: 70vh; padding: 3rem 0 6rem; background: #000; color: #e4f1eb; font-family: TrackingInter, sans-serif; }
+.tracking :focus-visible { outline: 2px solid #34d59a; outline-offset: 3px; }
+.tracking ::selection { background: #34d59a; color: #000; }
+.content { max-width: 44rem; margin: 0 auto; min-width: 0; overflow-wrap: anywhere; }
+.title { margin: 1.5rem 0 1.25rem; font-size: clamp(2.75rem, 6vw, 4.5rem); line-height: 1.03; font-weight: 500; letter-spacing: -.04em; }
+.intro { max-width: 55ch; color: #c9cbcf; line-height: 1.6; }
+.entryForm { margin-top: 2rem; padding-top: 2rem; border-top: 1px solid #303236; }
+.entryForm input { min-height: 48px; border-color: #6b6e75; border-radius: 0; background: #131415; color: #e4f1eb; }
+.entryForm input[aria-invalid='true'] { border-color: #ff7a85; }
+.entryForm button { min-height: 48px; border-radius: 999px; padding-inline: 1.5rem; background: #e4f1eb; color: #000; }
+.entryForm button:hover { background: #34d59a; }
+.back { display: inline-flex; min-height: 44px; align-items: center; color: #34d59a; text-decoration: underline; text-underline-offset: .25em; }
+.shipment { margin-top: 2.5rem; padding: 1.5rem; background: #131415; border: 1px solid #494b50; }
+.shipment h2, .summary h2 { font-size: 1.25rem; font-weight: 500; }
+.events { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid #494b50; }
+.events li { padding: .5rem 0; }
+.summary { margin-top: 3rem; }
+.summary li { flex-wrap: wrap; overflow-wrap: anywhere; }
+.tracking :global(.text-secondary) { color: #c9cbcf; }
+.tracking :global(.text-error) { color: #ff7a85; }
+.tracking :global(.text-accent) { color: #34d59a; }
+.tracking :global(.border-interactive), .tracking :global(.divide-interactive) > :not([hidden]) ~ :not([hidden]) { border-color: #494b50; }
+.tracking :global(.bg-surface) { background: #131415; }
+.tracking :global(.rounded-card) { border-radius: 0; }
+.tracking a, .tracking button { transition: color 180ms ease, background-color 180ms ease, border-color 180ms ease; }
+@media (min-width: 768px) { .tracking { padding-block: 5rem 7rem; } }
+@media (prefers-reduced-motion: reduce) { .tracking *, .tracking *::before, .tracking *::after { transition: none !important; } }

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import { parseCart, readCartSnapshot, subscribeToCart } from "../../lib/cart-handoff";
 import { Button } from "../ui/primitives";
 import { CartContents } from "./cart-contents";
+import styles from "./cart.module.css";
 import { CartContext, listingSchema, useCart, type CartState, type Listing } from "./cart-context";
 import { CartVerificationResponseSchema, PublicDeliveryQuoteResponseSchema, type DeliveryQuote } from "@sevenco/shared";
 
@@ -121,7 +122,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       <dialog
         ref={dialog}
         aria-labelledby="cart-drawer-title"
-        className="cart-drawer fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-y-auto overscroll-contain border-0 bg-canvas p-5 text-primary shadow-overlay backdrop:bg-black/70 sm:max-w-xl sm:border-l sm:border-interactive sm:p-7"
+        className={`cart-drawer fixed inset-y-0 left-auto right-0 m-0 h-dvh max-h-dvh w-full max-w-none overflow-y-auto overscroll-contain border-0 bg-canvas p-5 text-primary shadow-overlay backdrop:bg-black/70 sm:max-w-xl sm:border-l sm:border-interactive sm:p-7 ${pathname === "/admin" || pathname.startsWith("/admin/") ? "" : styles.drawer}`}
         onCancel={(event) => {
           event.preventDefault();
           closeDrawer();
@@ -151,7 +152,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             id="cart-drawer-title"
             tabIndex={-1}
             ref={drawerHeading}
-            className="font-serif text-2xl"
+            className={pathname === "/admin" || pathname.startsWith("/admin/") ? "font-serif text-2xl" : styles.drawerTitle}
           >
             Your cart
           </h2>

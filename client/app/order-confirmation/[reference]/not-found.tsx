@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Container } from "../../../components/ui/primitives";
+import styles from "./receipt.module.css";
 
 export default function ReceiptNotFound() {
   return (
-    <main className="py-12">
+    <main className={styles.receipt}>
       <Container>
-        <h1 className="font-serif text-3xl">Order request not found</h1>
+        <h1 className={styles.title}>Order request not found</h1>
         <p className="mt-3 text-secondary">Check the full reference in your confirmation link.</p>
         <Link
           href="/catalog"

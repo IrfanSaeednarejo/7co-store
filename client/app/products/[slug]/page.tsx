@@ -16,6 +16,7 @@ import { WatchViewer } from "./watch-viewer";
 import { Purchase } from "./purchase";
 import { RetryProduct } from "./retry";
 import { CompareToggle } from "../../../components/compare-toggle";
+import styles from "./product.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -54,9 +55,9 @@ export default async function ProductPage({ params }: Props) {
   if (result.status === "missing") notFound();
   if (result.status !== "ready")
     return (
-      <main className="py-12">
+      <main className={styles.product}>
         <Container>
-          <h1 className="mb-5 font-serif text-3xl">Watch details</h1>
+          <h1 className={styles.errorTitle}>Watch details</h1>
           <StatusPanel title="Product details temporarily unavailable" error>
             <div className="mt-3 flex flex-wrap items-center gap-4">
               <RetryProduct />
@@ -83,7 +84,7 @@ export default async function ProductPage({ params }: Props) {
   };
 
   return (
-    <main className="pb-16 pt-6 sm:pt-10">
+    <main className={styles.product}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structured).replace(/</g, "\\u003c") }}
@@ -91,7 +92,7 @@ export default async function ProductPage({ params }: Props) {
       <Container>
         <nav
           aria-label="Breadcrumb"
-          className="mb-6 flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-secondary"
+          className={styles.breadcrumb}
         >
           <Link href="/catalog" className="inline-flex min-h-11 items-center hover:underline">
             Watches
@@ -99,8 +100,9 @@ export default async function ProductPage({ params }: Props) {
           <span aria-hidden="true">/</span>
           <span aria-current="page">{data.name}</span>
         </nav>
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-14">
-          <div className="lg:col-start-2 lg:row-start-1">
+        <div className={styles.productLayout}>
+          <div className={styles.gallery}><Gallery images={data.images} /></div>
+          <div className={styles.summary}>
             {data.brand && (
               <Link
                 href={`/catalog?brand=${data.brand.slug}`}
@@ -109,7 +111,7 @@ export default async function ProductPage({ params }: Props) {
                 {data.brand.name}
               </Link>
             )}
-            <h1 className="break-words font-serif text-3xl sm:text-4xl">{data.name}</h1>
+            <h1 className={styles.title}>{data.name}</h1>
             <div className="mt-4 flex flex-wrap items-baseline gap-x-5 gap-y-2">
               <p className="text-xl">
                 <Price paisa={data.pricePaisa} />
@@ -123,11 +125,8 @@ export default async function ProductPage({ params }: Props) {
             )}
             <CompareToggle slug={data.slug} />
           </div>
-          <div className="lg:col-start-1 lg:row-start-1 lg:row-span-2">
-            <Gallery images={data.images} />
-            <WatchViewer />
-          </div>
-          <div className="min-w-0 space-y-8 lg:col-start-2 lg:row-start-2">
+
+          <div className={`${styles.details} min-w-0 space-y-8`}>
             <Purchase
               id={data.id}
               slug={data.slug}
@@ -174,15 +173,16 @@ export default async function ProductPage({ params }: Props) {
             )}
           </div>
         </div>
+        <div className={styles.viewer}><WatchViewer /></div>
         {related.length > 0 && (
           <section
             aria-labelledby="related-watches"
-            className="mt-12 border-t border-interactive pt-8"
+            className={styles.related}
           >
-            <h2 id="related-watches" className="mb-5 font-serif text-2xl">
+            <h2 id="related-watches" className={styles.relatedTitle}>
               Related watches
             </h2>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6">
+            <div className={`${styles.relatedGrid} grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 sm:gap-x-6`}>
               {related.map(({ image, ...watch }) => (
                 <ProductCard
                   key={watch.slug}
@@ -198,7 +198,7 @@ export default async function ProductPage({ params }: Props) {
                         width={image.width}
                         height={image.height}
                         sizes="(min-width: 640px) 33vw, 50vw"
-                        className="h-full w-full object-cover"
+                        className={styles.relatedImage}
                       />
                     ) : (
                       <span className="grid h-full place-items-center px-2 text-center text-sm text-secondary">
