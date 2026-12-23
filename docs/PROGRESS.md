@@ -1,18 +1,28 @@
-# Progress
+﻿# Progress
 
-## Phase 10 UI redesign — audit and design plan
+- Catalog slice approved by the user, with its recorded verification limitations. Prepared `docs/ui/product-detail.md` for the next slice; product UI remains unchanged pending proposal review.
+
+- Catalog redesign implemented locally after proposal approval. Lint and build passed; isolated production-mode browser checks covered seven widths, mobile dialog and focus return, category/search/sort URL changes, empty and error states. Data-correctness, real-image, accessibility, performance and admin visual checks remain; see `docs/ui/catalog.md`. Homepage retry recovered in a production-mode synthetic test. No deployment or commit.
+
+- Homepage synthetic populated, empty and error browser states checked at mobile and desktop; homepage comparison accent corrected. Retry-click recovery timed out in the local test and remains unresolved. Catalog scope proposal prepared in `docs/ui/catalog.md`; catalog UI remains unchanged.
+
+- Homepage proposal approved and implemented locally. Lint and build passed; seven reduced-motion viewport captures passed overflow and CTA checks with an empty catalog. Populated, error, keyboard, accessibility, performance and admin visual checks remain outstanding; see `docs/ui/homepage.md`. No deployment or commit.
+
+- Navbar slice approved by the user. Prepared `docs/ui/homepage.md` as a homepage scope proposal; implementation and visual verification remain pending its review. No application code changed.
+
+## Phase 10 UI redesign â€” audit and design plan
 
 - Approved navbar implemented locally: sticky opaque header, scoped Inter/Neon styling, category/brand disclosure with product eligibility checks via existing APIs, desktop utility links, mobile scrolling panel, expanded catalog search, and existing cart drawer integration. No backend/global-theme change. Navbar implementation awaits user review; no next section started.
-- Final lint, production build (including strict TypeScript), and `scripts/navbar-e2e.mjs` passed. Browser verification covers 320–1440 px, short viewport, keyboard/focus transitions, query encoding, cart, empty/error/retry/batches, reduced motion, and representative admin styling. Synthetic catalog data used because local API was unavailable. Max concurrent eligibility requests: four; no browser page errors. Final screenshots and limitations are linked in `docs/ui/navbar.md`.
+- Final lint, production build (including strict TypeScript), and `scripts/navbar-e2e.mjs` passed. Browser verification covers 320â€“1440 px, short viewport, keyboard/focus transitions, query encoding, cart, empty/error/retry/batches, reduced motion, and representative admin styling. Synthetic catalog data used because local API was unavailable. Max concurrent eligibility requests: four; no browser page errors. Final screenshots and limitations are linked in `docs/ui/navbar.md`.
 - Finish review returned ship after correcting search focus restoration across the breakpoint and adding static loading group placeholders. Original `navbar-current-*` captures were refreshed during implementation; original baseline evidence remains in the planning conversation. No deployment or commit.
 - Navbar answers received. Added `docs/ui/navbar.md` covering confirmed navigation, existing-API eligibility checks, 800 px content-fit estimate, wireframes, states, long/empty lists, focus, mobile scrolling, reduced motion, assets, and acceptance checks. Spec awaits approval; no UI code changed.
-- Navbar baseline captured at 1440×1000 and 390×844 in `docs/ui/screenshots/` using local Next.js and headless Chrome. Mobile navigation wraps the name and tracking label. Local catalog API was unavailable, so images/products show fallback/error states; no production data was changed. Research reviewed Watches of Switzerland, Rolex, and TUDOR navigation. Navbar questions precede its spec; no UI code written. Next.js startup reported automatic AGENTS.md generation.
+- Navbar baseline captured at 1440Ã—1000 and 390Ã—844 in `docs/ui/screenshots/` using local Next.js and headless Chrome. Mobile navigation wraps the name and tracking label. Local catalog API was unavailable, so images/products show fallback/error states; no production data was changed. Research reviewed Watches of Switzerland, Rolex, and TUDOR navigation. Navbar questions precede its spec; no UI code written. Next.js startup reported automatic AGENTS.md generation.
 - Owner approved the audit and design direction with Sevenco Store retained; added `#6B6E75` control border and contrast-checked error/warning tokens, clarified Neon sourcing, removed Phase 10 reviews/discount offers, and limited the theme to the storefront. Navbar planning is next; no UI code has been approved.
 - Audited the customer UI and shared components from source; recorded findings and data/policy boundaries in `docs/ui/audit.md`. No rendered-browser review was performed at this planning stage.
 - Replaced the prior brass/serif `DESIGN.md` draft with proposed black/green, Inter/Geist Mono tokens and shared component contracts, cross-checked against Neon's published brand colors. No application code, backend, route, API, data model, or business logic changed.
 - Landing section research, questions, spec, assets, headline options, approval, implementation, and build remain pending under the owner's one-section-at-a-time workflow.
 
-## Phase 9 application readiness — local checks complete, data gate remains
+## Phase 9 application readiness â€” local checks complete, data gate remains
 - Recovered branch `main` at `24093515c077713ea25e40df3eb52cb920cc47b4` with Phase 8 client/server files uncommitted. During Phase 9 verification, three further commits appeared externally; current HEAD is `b8b1545ab2ceadc6292fa101a9a1d5b940261f63`. They included some concurrently written Phase 9 diagnostics and the index rehearsal. Preserve them. The remaining documentation and reconciliation refinements are uncommitted; no commit was initiated in this session, and no push, deployment, provider inspection or production data change was performed here.
 - Baseline lint, typecheck, build and all five integration suites passed. Full local browser suite passed at 1440 px and reduced-motion 390 px for storefront, checkout, last-unit contention, staff processing, shipment, tracking and reports.
 - Found a P1 reconciliation visibility gap: the Phase 8 view omitted invalid reconciled balances, orphaned active allocations and duplicate product/order allocation groups. Added protected read-only counts and bounded samples, a shared contract, staff view and synthetic corruption tests. Active sums continue to exclude released/consumed rows. Added 5-second bounds to private tracking order/shipment reads.
@@ -23,7 +33,7 @@
 - Full screen-reader and physical-device checks were unavailable; browser verified desktop/mobile layout, keyboard flows and reduced motion on critical paths. The existing design remains in place for Phase 10.
 - Final reruns passed `npm run build`, `npm run test:workflow` and `node scripts/local-e2e.mjs` after the opening/invalid sections were made distinct. `git diff --check` exited 0 with only Git line-ending conversion warnings.
 
-## Phase 8 workflow optimization — locally verified, awaiting review
+## Phase 8 workflow optimization â€” locally verified, awaiting review
 - Starting branch `main` at `3ac9c6ce053f867c76d7bdc53bc7eae51794bc51`, with the verified Phase 7 work uncommitted. Baseline lint and strict typecheck passed.
 - Confirmed gaps in source: cart verification calls one product route per distinct line; catalog text search does not index SKU, brand or category; inventory listing and summary load whole product sets into Node memory; shipment metrics use an unbounded `distinct(orderId)`; no comparison route exists. Tracking entry and receipt links already exist, and checkout already preserves fields through stock/price/fee conflicts, so those flows should be retained.
 - Selected Phase 8 work: bounded cart batch verification; exact SKU/name discovery plus active brand/category search; three-watch comparison; MongoDB-side inventory listing/summary and read-only reconciliation; bounded admin metrics and reporting; targeted tracking and queue usability improvements. All stock and pricing mutations remain on their existing guarded paths.
@@ -38,26 +48,26 @@
 - A final simulated comparison API failure exposed a retry control that did not refetch. The retry now triggers a new request; the mobile browser suite passed the fail-then-retry path and the full existing flow afterward.
 - During Phase 8, Phase 7 was committed externally in four commits ending at `326ea2cd652964d8c07d503c8f5b1aefacf59cac`; Phase 8 remains uncommitted. No deployment, production data modification or real-shopper checkout enablement occurred. Phase 9 still requires production reconciliation, index migration rehearsal, and live configuration/verification. Phase 10 remains the separate visual redesign discussion.
 
-## Phase 7 shipment management — locally verified, Gate 7 review
+## Phase 7 shipment management â€” locally verified, Gate 7 review
 - Starting branch `main` pointed to `3ac9c6ce053f867c76d7bdc53bc7eae51794bc51`, which already contains the Phase 6 commits. The prior handoff revision `64800423` was stale. Existing changes were preserved; no reset or commit was made.
 - Added one-shipment-per-order model, guarded preparation and lifecycle transitions, transactional dispatch consumption, transactional inspected returns, staff shipment queue/detail/actions, customer-safe private tracking, order links and dashboard indicators. Cancellation now closes preparation and conflicts with dispatch. D-014 records the approved rules.
 - Baseline `npm run typecheck` passed before editing. Verified locally on 2026-12-22: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:shipment`, `npm run test:inventory`, `npm run test:delivery`, `npm run test:reservation`, `node scripts/local-e2e.mjs` and `git diff --check` passed. The integration suites used synthetic data and a temporary local MongoDB replica set. The browser run passed at 1440 px and 390 px, including managed preparation, dispatch, private tracking by keyboard submission, and delivery with reduced motion at mobile width. Git emitted line-ending conversion warnings but no diff-check errors.
 - No deployment, production data change, or real-shopper enablement. Historical order commitments and reserved-balance discrepancies remain production blockers.
 
-## Phase 6 transactional reservation — implemented locally, not deployed
+## Phase 6 transactional reservation â€” implemented locally, not deployed
 - Added per-order, per-product reservation records. A checkout transaction validates the acknowledged delivery fee, destination, current product price and available stock, then conditionally updates Product balances, writes reservation and movement records, and inserts the immutable order. The policy write fence serializes checkout pricing validation with staff fee updates. Accepted idempotency keys are recovered before current stock or pricing checks.
 - Staff can see allocations and movement IDs from order and inventory details. Review and confirmation retain stock. Cancellation requires a reason and releases all active allocations in one transaction; legacy cancellation leaves inventory unchanged. Newly reserved orders cannot use the old fulfilled transition. Public availability derives from the updated Product balance.
 - Isolated replica-set integration tests cover contention, multi-item atomicity, duplicate and conflicting keys, uncertain retry, pricing changes, rollback, cancellation, staff races, archive conflicts and legacy records. The local browser suite covers desktop/mobile checkout, active reservations, confirmation, cancellation, last-unit contention and existing catalog/admin regression.
 - Verified locally on 2026-12-22: `npm run lint`, `npm run typecheck`, `npm run build`, `npm run test:inventory`, `npm run test:delivery`, `npm run test:reservation`, `node scripts/local-e2e.mjs` and `git diff --check` passed. The test suites used synthetic data and a local MongoDB replica set; browser checks used local Chrome. No production integration was verified.
 - No production data, deployment or Phase 6 commit. Before rollout, staff must reconcile open historical commitments and any nonzero aggregate reserved balance lacking matching active records. Phase 7 must implement dispatch consumption, shipment and returns.
 
-## Phase 5 delivery pricing — implemented locally, not deployed
+## Phase 5 delivery pricing â€” implemented locally, not deployed
 - D-012 records the approved PKR 250 default, Pakistan-only delivery, tax-inclusive product pricing and immutable order pricing. The policy requires protected staff initialization; application startup does not create or overwrite it.
 - Added a singleton delivery policy, append-only change records, revision checks, mutation retry handling, public quote API and protected settings page. Cart and checkout show one order-level delivery fee and totals. New orders save subtotal, fee, total, policy revision and tax treatment; historical receipts show unrecorded delivery as unknown.
 - The order route finds accepted idempotency attempts before current policy, product and availability checks. An uncertain checkout attempt retains its original key and acknowledged fee/revision without storing contact or address in browser storage. A definitive stale-fee conflict returns the current quote and requires explicit acknowledgement.
 - Local shared/server/client build, lint, typecheck, delivery integration, Phase 4 inventory integration, and desktop/mobile browser regression passed on 2026-12-22 against a synthetic single-node MongoDB replica set. The browser suite verified delivery settings, a stale-fee rejection, explicit acknowledgement, accepted receipt/admin totals, lost-response retry and existing product archive/session flows. No production records, deployment, migration or Phase 5 commit were performed. Checkout still does not reserve stock. Phase 6 must integrate reservation with pricing and order persistence before shopper rollout.
 
-## Phase 4 inventory foundation — implemented locally, not deployed
+## Phase 4 inventory foundation â€” implemented locally, not deployed
 - Approved inventory policy is recorded in D-011. Product holds physical/reserved balances and an inventory revision. Available stock is derived; legacy quantity is a read-only opening candidate. Staff confirm opening stock and make audited adjustments through a new protected inventory API and `/admin/inventory` screens. Ordinary catalog edits cannot write stock.
 - Public catalog and checkout check reconciled available stock, but checkout still does **not** reserve it. The expanded workflow is not ready for real shoppers until Phase 6 reservations are implemented and verified.
 - Local verification: baseline `npm run lint` and `npm run typecheck` passed; post-change `npm run typecheck` and `npm run build` passed; `npm run test:inventory` passed against an isolated replica set; `node scripts/local-e2e.mjs` passed at 1440 px and 390 px after its Next client was built against the temporary API. Cloudinary remained mocked. A first browser run failed at login because a previous build had embedded another API URL; the runner now builds for its isolated API.
@@ -74,7 +84,7 @@
 - Confirmed user decisions: customer-facing brand is Sevenco Store, prices are in PKR, and product image storage is Cloudinary.
 - Ran the requested Impeccable doctor pass. It reports one mention finding (design coverage headings) and one route finding (`design-compact` proposal); no auto fixes were reported.
 
-## Phase 2 complete — Gate 2 review
+## Phase 2 complete â€” Gate 2 review
 - Gate 1 approved by the user; Phase 2 foundation scaffolding is complete.
 - Added npm workspaces for `client`, `server`, and `shared`, with a root lockfile.
 - Added strict TypeScript configs, shared Zod health/error schemas, ESLint flat config, and Prettier config.
@@ -96,12 +106,12 @@
 
 ## Ordered implementation tasks
 
-### T01 — Foundation (complete)
+### T01 â€” Foundation (complete)
 - Scope: npm workspace, strict TypeScript, lint/format, env validation, Tailwind tokens, Next base layout, Express skeleton/security/error handling/health route.
 - Files: root `package.json`; `client/**`; `server/**`; `shared/**`; `.env.example` files; tooling configs.
 - Done when: client/server build, lint, and strict typecheck pass; health route and error envelope work; no secrets are committed.
 
-### T02 — Design primitives (ready for review)
+### T02 â€” Design primitives (ready for review)
 - Gate 2 approved. Added reusable buttons, a labeled text field, PKR prices, availability, status panels, disclosures, native dialogs and drawers, a product card and a responsive container.
 - Review the examples at `/design-review`. The product uses sample data and a photography placeholder. Prices use locale formatting from integer paisa pending a final display convention.
 - Lint, strict typecheck and production build passed. Chrome checks at 390 px and 1440 px covered horizontal overflow, keyboard opening and dismissal, focus containment and return, disclosures and field descriptions. Reviewed both viewport captures.
@@ -110,7 +120,7 @@
 - Files: `client/app/**`, `client/components/**`, Tailwind/design tokens, tests.
 - Done when: primitives meet `DESIGN.md`, keyboard and mobile checks pass, and no page-specific business behavior is embedded in primitives.
 
-### T03 — Catalog API and Catalog page (ready for review)
+### T03 â€” Catalog API and Catalog page (ready for review)
 - Added public product, category and brand reads backed by MongoDB and shared Zod contracts. The catalog exposes active products, PKR prices, availability and optional Cloudinary images.
 - Added the `/catalog` route with URL-backed search, filters, sorting and pagination. The page reuses the product card, fields, buttons, drawer and feedback panels.
 - Lint, strict typecheck and production build passed. An isolated MongoDB check with synthetic data covered combined filters, text search, sorting, invalid queries, pagination boundaries, active-only results and database unavailability. Chrome checks at 390 px and 1440 px covered browser back, filter navigation, empty and error states, and focus return on the mobile filter drawer. Reviewed both viewport captures.
@@ -120,7 +130,7 @@
 - Files: `shared/**`, `server/src/**`, `client/app/catalog/**`, `client/components/catalog/**`, tests, catalog spec.
 - Done when: URL-backed filters round-trip; API pagination and validation pass; desktop/mobile screenshots and accessibility review meet the spec.
 
-### T04 — Product Detail (ready for review)
+### T04 â€” Product Detail (ready for review)
 - The user approved the catalog and authorized product detail. Added the active-only detail API and the watch page with ordered gallery images, keyboard controls, touch navigation, an enlargement dialog, price and availability, specifications, related watches and product metadata.
 - The add action validates quantity against the displayed inventory limit and saves a local price snapshot and quantity. Cart page, cart drawer and inventory reservation are separate later slices. The detail page keeps the action in normal document flow on mobile.
 - Verified lint, strict typecheck, production build, API behavior on isolated MongoDB, and Chrome behavior at 390 px and 1440 px with synthetic products and intercepted image responses.
@@ -129,7 +139,7 @@
 - Files: `server/src/**`, `client/app/products/**`, product components, tests, product detail spec.
 - Done when: active products render accurately, unavailable/unknown states are safe, metadata and keyboard gallery work.
 
-### T05 — Cart (ready for review)
+### T05 â€” Cart (ready for review)
 - The user approved product detail and authorized the cart. Added a responsive page and shared drawer, opened from the header or after adding a watch.
 - The cart reads the existing device-local line format, supports quantity updates and removal, and rechecks active products through the existing product detail API. Price changes require acknowledgment. Unavailable, unverified and over-limit lines are excluded from the displayed subtotal.
 - PKR totals use integer paisa throughout and retain nonzero fractional amounts. The cart page is marked noindex.
@@ -139,7 +149,7 @@
 - Files: `client/components/cart/**`, `client/app/cart/**`, cart state/utilities, tests, cart spec.
 - Done when: persistence and totals behave; stale data is surfaced; drawer focus management and mobile flow pass.
 
-### T06 — Checkout and order API (ready for review)
+### T06 â€” Checkout and order API (ready for review)
 - Added anonymous checkout, validated order creation and a private-reference confirmation page. No online payment fields or endpoints are included.
 - The server checks active products, exact prices and available quantities, computes integer-paisa merchandise totals, and stores an immutable order snapshot for staff. The receipt omits name, email, phone, delivery address, notes and internal IDs.
 - Retries with the same key and payload return the original reference, including after a lost response. The browser retains the attempt key and cart identifiers for retry without storing contact or address fields.
@@ -149,7 +159,7 @@
 - Files: `shared/**`, `server/src/**`, `client/app/checkout/**`, `client/app/order-confirmation/**`, tests, checkout/confirmation specs.
 - Done when: one safe request is created, no payment fields exist, PII is protected, and duplicate/unavailable submissions are handled.
 
-### T07 — Admin authentication (ready for review)
+### T07 â€” Admin authentication (ready for review)
 - The user approved checkout and authorized staff sign-in. Added `/admin/login`, a protected workspace, the session and logout API, and server access checks for future admin routes.
 - The interactive provisioning command in [ADMIN_SETUP.md](ADMIN_SETUP.md) hashes passwords with scrypt and creates accounts without overwriting existing email addresses.
 - Staff sessions use opaque cookie tokens, server-side expiry and revocation, a 30-minute default idle limit, and an eight-hour default absolute limit. Protected writes require the configured origin and a session-bound CSRF token. Login attempts are throttled.
@@ -160,7 +170,7 @@
 - Files: `server/src/auth/**`, `server/src/models/AdminUser*`, `client/app/admin/login/**`, middleware and tests.
 - Done when: protected routes reject unauthenticated access; session/logout/expiry and throttling behave as approved.
 
-### T08 — Admin Orders (ready for review)
+### T08 â€” Admin Orders (ready for review)
 - The user approved staff authentication and authorized admin order processing. Added the queue, workload counts, protected order details, status updates and internal notes.
 - Order filters use reference prefixes, status, PKT calendar dates, sorting and pagination. Contact and delivery details and staff activity are available on authorized detail views.
 - D-008 is implemented for review. Status updates compare the expected current state and save the audit entry in the same database update. Notes and status changes can be replayed with the same mutation ID after a lost response.
@@ -170,7 +180,7 @@
 - Files: admin API/controllers/models, `client/app/admin/**`, tests, admin order specs.
 - Done when: staff can safely find and process requests; invalid transitions conflict; PII stays admin-only.
 
-### T09 — Admin Products, Categories, and Brands (ready for review)
+### T09 â€” Admin Products, Categories, and Brands (ready for review)
 - The user approved admin orders and authorized catalog management. Added protected product, category and brand screens with search, filtering, pagination, create/edit, and soft archive.
 - Implemented review defaults for publishing, media limits and archive conflicts. Product publishing and taxonomy edits coordinate through MongoDB transactions. Catalog writes require a replica set. See [ADMIN_CATALOG.md](ADMIN_CATALOG.md).
 - Staff can upload signed JPEG, PNG and WebP images, verify them through Cloudinary, reorder them, edit alt text and detach them. No live Cloudinary writes were made during verification.
@@ -180,7 +190,7 @@
 - Files: catalog admin API/models, `client/app/admin/products/**`, categories/brands pages, upload components, tests.
 - Done when: product changes publish correctly; uploads are constrained and secrets stay server-side; reference/archive rules are enforced.
 
-### T10 — Home and polish (ready for review)
+### T10 â€” Home and polish (ready for review)
 - Added the storefront hero, up to six selected watches using existing featured ordering, active category links, editorial guidance and public footer.
 - The hero uses the first selected published product with an image. An original decorative dial fills that space when no catalog photo is available. Social metadata uses no unapproved photography.
 - Lint, strict TypeScript and production build passed. Chrome at 360 px and 1440 px with reduced motion verified the catalog CTA, product and category links, metadata, empty data and API retry with fixtures. Live Cloudinary imagery remains unverified.
@@ -188,7 +198,7 @@
 - Files: `client/app/page.tsx`, home components/content, tests and home spec.
 - Done when: approved brand assets/copy are used, all links work, responsive and reduced-motion reviews pass.
 
-### T11 — Optional watch viewer (ready for review)
+### T11 â€” Optional watch viewer (ready for review)
 - Added an opt-in CSS 3D illustration with no external assets, new dependencies, or continuous animation. It uses a static view for reduced motion and unsupported CSS 3D.
 - Lint, strict TypeScript and production build passed. Chrome checks at 360 px and 1440 px covered opening and closing, keyboard rotation, reset, switching reduced motion while open, and horizontal fit.
 - Scope: consider a 3D product viewer or scroll-driven storytelling only if approved and performance/accessibility budget allows.
@@ -203,3 +213,8 @@ Each implementation slice follows its spec, tests, desktop/mobile screenshots, I
 - Chrome at 390 px and 1440 px verified browsing, product detail and viewer, cart, anonymous checkout, retry after a lost response, and a receipt without customer contact details. Staff published a product, processed the resulting orders, archived the product, and signed out across tabs.
 - Fixed duplicate sign-out navigation caused by concurrent session checks and logout broadcasts. The repeatable browser check verifies one redirect in the initiating tab and session revocation across tabs.
 - The run used synthetic records and mocked Cloudinary endpoints. Deployed configuration and live Cloudinary delivery were outside this local review.
+
+
+
+
+
