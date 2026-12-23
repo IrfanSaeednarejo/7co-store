@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import Link from "next/link";
 import {
   CatalogOptionsResponseSchema,
@@ -9,6 +9,7 @@ import { Container } from "../../components/ui/primitives";
 import { CatalogView } from "./catalog-view";
 import { catalogParams } from "./query";
 import { fetchCatalog } from "../../lib/catalog-data";
+import styles from "./catalog.module.css";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
 
@@ -35,16 +36,16 @@ export default async function CatalogPage({ searchParams }: Props) {
     fetchCatalog("brands").then(CatalogOptionsResponseSchema.parse),
   ]);
   return (
-    <main className="pb-16 pt-8 sm:pt-12">
+    <main className={styles.catalog}>
       <Container>
-        <nav aria-label="Breadcrumb" className="mb-5 text-sm text-secondary">
+        <nav aria-label="Breadcrumb" className={styles.breadcrumb}>
           <Link href="/" className="underline-offset-4 hover:underline">
             Home
           </Link>
           <span aria-hidden="true"> / </span>
           <span aria-current="page">Watches</span>
         </nav>
-        <h1 className="mb-8 font-serif text-3xl sm:text-4xl">Watches</h1>
+        <div className={styles.heading}><h1>Watches</h1><p>Browse the collection, compare details and find your watch.</p></div>
         <CatalogView
           query={query}
           result={products.status === "fulfilled" ? products.value : undefined}
@@ -58,3 +59,4 @@ export default async function CatalogPage({ searchParams }: Props) {
     </main>
   );
 }
+

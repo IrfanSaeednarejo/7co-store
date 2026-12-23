@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -15,6 +15,7 @@ import { TextField } from "../../components/ui/text-field";
 import { Dialog } from "../../components/ui/dialog";
 import { ProductCard } from "../../components/ui/product-card";
 import { catalogHref, rupees, toPaisa } from "./query";
+import styles from "./catalog.module.css";
 
 const control = "min-h-11 w-full rounded-control border border-muted bg-surface px-3 text-primary";
 const link =
@@ -170,7 +171,7 @@ export function CatalogView({
     <>
       <form
         key={href}
-        className="mb-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]"
+        className={`${styles.searchForm} mb-6 grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto]`}
         onSubmit={(event) => {
           event.preventDefault();
           const form = new FormData(event.currentTarget);
@@ -207,7 +208,7 @@ export function CatalogView({
       </form>
       {filtersUnavailable && !unavailable && (
         <div className="mb-5">
-          <StatusPanel title="Some filter options couldn’t load" error>
+          <StatusPanel title="Some filter options couldnâ€™t load" error>
             <Button variant="secondary" onClick={() => startTransition(() => router.refresh())}>
               Reload filters
             </Button>
@@ -219,19 +220,19 @@ export function CatalogView({
           <Filters {...filterProps} />
         </Dialog>
       </div>
-      <div className="grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
+      <div className={`${styles.layout} grid gap-8 lg:grid-cols-[15rem_minmax(0,1fr)]`}>
         <aside
           aria-label="Watch filters"
-          className="hidden border-r border-interactive pr-6 lg:block"
+          className={`${styles.filters} hidden border-r border-interactive pr-6 lg:block`}
           key={`desktop-${href}`}
         >
           <h2 className="mb-5 font-semibold">Filters</h2>
           <Filters {...filterProps} />
         </aside>
-        <section aria-label="Catalog results">
+        <section aria-label="Catalog results" className={styles.results}>
           <p className="mb-3 text-sm text-secondary" role="status">
             {pending
-              ? "Updating watches…"
+              ? "Updating watchesâ€¦"
               : result
                 ? `${result.meta.totalItems} ${result.meta.totalItems === 1 ? "watch" : "watches"}`
                 : ""}
@@ -248,7 +249,7 @@ export function CatalogView({
                       >
                         <span className="sr-only">Remove filter: </span>
                         <span>
-                          {label} <span aria-hidden="true">×</span>
+                          {label} <span aria-hidden="true">Ã—</span>
                         </span>
                       </Link>
                     </li>
@@ -282,7 +283,7 @@ export function CatalogView({
               </StatusPanel>
             ) : result?.data.length ? (
               <>
-                <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 xl:grid-cols-3">
+                <div className={`${styles.productGrid} grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 xl:grid-cols-3`}>
                   {result.data.map(({ image, ...product }) => (
                     <ProductCard
                       key={product.slug}
@@ -298,7 +299,7 @@ export function CatalogView({
                             width={image.width}
                             height={image.height}
                             sizes="(min-width: 1280px) 29vw, (min-width: 1024px) 38vw, 50vw"
-                            className="h-full w-full object-cover"
+                            className={styles.productImage}
                           />
                         ) : (
                           <span className="grid h-full place-items-center px-2 text-center text-sm text-secondary">
@@ -347,3 +348,4 @@ export function CatalogView({
     </>
   );
 }
+
