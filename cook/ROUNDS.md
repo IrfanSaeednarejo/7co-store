@@ -42,3 +42,15 @@
 - Mobile hero axe: no reported violations; contrast and autoplay-audio checks incomplete. Chromium confirmed video.muted.
 - Captures: cook/stills/home-r04; side-by-side comparisons: cook/compare/home-r04. Watch name and price in captures are synthetic.
 - Scores: no independent critic scores; 9/10 bar remains unverified. The user-supplied video visibly contains Cartier branding.
+
+# Home selected-watches slice
+## Round 1
+- Built centered heading and horizontal product row from existing featured catalog data, preserving price, availability and links.
+- Browser checks passed at 1440, 768, 375 and 320 px for controls, keyboard scrolling, links, availability, error/empty/single/missing-image/long-name states and overflow.
+- Axe at 375 px found no violations but marked an ARIA grouping and color contrast as needing review. First captures also showed focus and scrolling from the test.
+## Round 2
+- Added the controls' group role and revised the screenshot capture to show the row at rest.
+- Repeated browser checks passed; axe reported zero violations, with color contrast incomplete.
+- Captures: cook/stills/selected-r02; comparisons: cook/compare/selected-r02. Names and prices are synthetic; card imagery is a repeated frame from the user's hero video, used only by the isolated test fixture.
+- Independent scores for layout, typography, spacing, motion and responsiveness were not measured; the 9/10 bar is unverified. No live catalog, physical-device or screen-reader review was run.
+- Final lint, typecheck, production build and git diff --check passed. Database integration suites were not run: no isolated MongoDB executable was configured or found on PATH.

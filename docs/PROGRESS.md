@@ -1,5 +1,7 @@
 # Progress
 
+- Home selected-watches redesign implemented for review. The existing catalog data appears in a keyboard-scrollable row with previous/next controls; isolated visual and state checks are recorded in cook/ROUNDS.md. User review and commit remain pending.
+
 - Home hero redesign slice uses the supplied Sevenco video and extracted poster, with muted playback, pause control and reduced-motion fallback. Isolated browser checks passed; visual scoring, real-media contrast and final review remain outstanding. See cook/ROUNDS.md.
 
 - Redesign Phase 1 implemented on branch redesign/phase-1-navbar for review. The centered storefront header and modal browse drawer preserve catalog and cart behavior. Browser checks and screenshot limitations are recorded in cook/ROUNDS.md. Phase approval and commit remain pending.

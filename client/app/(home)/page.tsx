@@ -9,6 +9,7 @@ import { RefreshButton } from "../../components/ui/refresh-button";
 import { fetchCatalog } from "../../lib/catalog-data";
 import styles from "../home.module.css";
 import { HeroVideo } from "../hero-video";
+import { SelectedWatchesRow } from "../selected-watches";
 
 const description = "Explore watches at Sevenco Store. Browse available models, explore specifications, and request an order in PKR.";
 export const metadata: Metadata = {
@@ -40,11 +41,11 @@ async function SelectedWatches({ products }: { products: Promise<Product[] | nul
   const lead = leadWatch(watches);
   const remaining = watches.filter((watch) => watch.slug !== lead?.slug);
   if (!remaining.length) return <p className={styles.muted}>Browse the catalog for current availability.</p>;
-  return <ul className={styles.products}>{remaining.map(({ name, slug, image, pricePaisa, available }) => <li key={slug}>
+  return <SelectedWatchesRow><ul className={`${styles.products} ${styles.carouselProducts}`}>{remaining.map(({ name, slug, image, pricePaisa, available }) => <li key={slug}>
     <ProductCard name={name} href={`/products/${slug}`} paisa={pricePaisa} available={available} media={image ?
-      <StorefrontImage src={image.secureUrl} alt={image.alt} width={image.width} height={image.height} sizes="(min-width: 1024px) 25vw, 50vw" className={styles.productImage} /> :
+      <StorefrontImage src={image.secureUrl} alt={image.alt} width={image.width} height={image.height} sizes="(max-width: 380px) 78vw, (max-width: 767px) 50vw, (max-width: 1023px) 34vw, 25vw" className={styles.productImage} /> :
       <span className={styles.imageMissing}>Image unavailable</span>} />
-  </li>)}</ul>;
+  </li>)}</ul></SelectedWatchesRow>;
 }
 async function Categories() {
   const options = await fetchCatalog("categories").then(CatalogOptionsResponseSchema.parse).catch(() => null);
@@ -66,10 +67,10 @@ export default function HomePage() {
         <Link href="/catalog" className={styles.primaryAction}>Browse watches <Arrow /></Link>
       </div>
     </div></section>
-    <Container><section aria-labelledby="featured-heading" className={styles.featured}>
+    <section aria-labelledby="featured-heading" className={styles.featured}><Container>
       <div className={styles.sectionHeader}><h2 id="featured-heading">Selected watches</h2><Link href="/catalog" className={styles.textLink}>View all watches <Arrow /></Link></div>
       <Suspense fallback={<div aria-busy="true"><p role="status" className={styles.muted}>Loading selected watches…</p><div aria-hidden="true" className={styles.products}>{[1, 2, 3].map(id => <div key={id} className={styles.skeleton} />)}</div></div>}><SelectedWatches products={products} /></Suspense>
-    </section><Suspense fallback={<div className={styles.categoryLoading} role="status">Loading categories…</div>}><Categories /></Suspense>
+    </Container></section><Container><Suspense fallback={<div className={styles.categoryLoading} role="status">Loading categories…</div>}><Categories /></Suspense>
     <section className={styles.editorial} aria-labelledby="editorial-heading"><h2 id="editorial-heading">Take a closer look.</h2><div><p>Explore product photos, watch specifications and prices before you send an order request.</p><Link href="/catalog" className={styles.textLink}>Explore watches <Arrow /></Link></div></section></Container>
   </main>;
 }

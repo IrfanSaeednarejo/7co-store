@@ -194,3 +194,71 @@ a:hover > .arrow { transform: translateX(4px); }
   color: var(--hero-text) !important;
 }
 .leadLabel { flex-basis: 100%; font-size: .75rem; line-height: 1.25; }
+
+/* Selected-watches slice: a light surface scoped to this section. */
+.featured {
+  --selected-surface: #f6f1e9;
+  --selected-card: #fcf9f5;
+  --selected-ink: #29221c;
+  --selected-muted: #5c5148;
+  --selected-line: #d3c9bc;
+  --selected-focus: #175b42;
+  --ui-raised: var(--selected-card);
+  --sf-accent: var(--selected-focus);
+  --sf-secondary: var(--selected-muted);
+  --sf-success: #16583f;
+  --sf-surface: var(--selected-card);
+  --sf-text: var(--selected-ink);
+  color-scheme: light;
+  background: var(--selected-surface);
+  color: var(--selected-ink);
+  padding: clamp(4rem, 7vw, 7rem) 0 4rem;
+}
+.featured :focus-visible { outline: 2px solid var(--selected-focus); outline-offset: 3px; }
+.featured .sectionHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 1rem;
+  margin: 0 auto clamp(2.5rem, 5vw, 4.5rem);
+}
+.featured .sectionHeader h2 {
+  max-width: 24ch;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 400;
+  letter-spacing: -.025em;
+}
+.featured .textLink { color: var(--selected-ink); }
+.featured .textLink:hover { color: var(--selected-focus); }
+.carousel { min-width: 0; }
+.carouselControls { display: flex; justify-content: flex-end; gap: .5rem; margin-bottom: .75rem; }
+.featured button.carouselButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--selected-line);
+  border-radius: 0;
+  background: transparent !important;
+  color: var(--selected-ink) !important;
+}
+.featured button.carouselButton::after { content: none; }
+.featured button.carouselButton:hover:not(:disabled) { background: var(--selected-card) !important; }
+.featured button.carouselButton:disabled { opacity: .45; }
+.carouselButton svg { width: 20px; height: 20px; }
+.carouselScroller { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-color: var(--selected-muted) var(--selected-surface); scrollbar-width: thin; }
+.featured .carouselProducts { display: flex; gap: 0; padding: 0; scroll-snap-type: none; }
+.carouselProducts > li { flex: 0 0 25%; padding: .75rem; border: 1px solid var(--selected-line); border-right: 0; }
+.carouselProducts > li:last-child { border-right: 1px solid var(--selected-line); }
+.carouselProducts :global(article) { height: 100%; }
+.carouselProducts :global(h3) { font-weight: 400; }
+@media (min-width: 768px) { .featured { padding-block: clamp(4rem, 7vw, 7rem) 4rem; } }
+@media (max-width: 1023px) { .carouselProducts > li { flex-basis: 33.3333%; } }
+@media (max-width: 767px) { .carouselProducts > li { flex-basis: 50%; padding: .5rem; } }
+@media (max-width: 380px) { .carouselProducts > li { flex-basis: 78%; } }
+@media (prefers-reduced-motion: no-preference) { .carouselScroller { scroll-behavior: smooth; } }

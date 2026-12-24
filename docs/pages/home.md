@@ -38,3 +38,6 @@ Check hero CTA, category/product navigation, loading/error/empty data, keyboard 
 
 ## Hero redesign slice (review)
 The approved hero uses the supplied Sevenco video in a full-width layout with lower-centered copy. Playback is muted, inline and looping, with a pause control; reduced motion and video failure display a poster extracted from the supplied footage. Catalog-derived selected-watch facts and links remain available independently of the video. The hero reserves its height across loading and error states. The existing sections below remain in their current order for later slice reviews.
+
+## Selected-watches redesign slice (review)
+The existing selected catalog products appear in a horizontal row with previous/next buttons and a keyboard-focusable scrolling region. The product name, PKR price, availability, image or missing-image state, and product destination remain data-driven. The existing loading, single-product, empty and error messages remain. At narrow widths the row scrolls horizontally; reduced-motion mode disables smooth scrolling. Category links remain a separate section.
