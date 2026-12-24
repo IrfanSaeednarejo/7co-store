@@ -1,0 +1,10 @@
+﻿import { chromium } from "../client/node_modules/playwright/index.mjs";
+const browser=await chromium.launch({executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe",headless:true});
+const page=await browser.newPage();
+const messages=[];
+page.on("console",m=>{if(m.type()==="error" || /hydrat/i.test(m.text())) messages.push(m.text().slice(0,350))});
+page.on("pageerror",e=>messages.push(e.message));
+await page.goto("http://localhost:3000",{waitUntil:"networkidle"});
+await page.waitForTimeout(1000);
+console.log(JSON.stringify({messages}));
+await browser.close();
