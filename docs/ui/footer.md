@@ -40,3 +40,7 @@ Local lint, typecheck and build passed. Chrome checked all existing footer desti
 ## Sample content revision (2026-12-24)
 
 The owner authorized sample content for the footer, superseding the earlier omission of example contact details. Example address, contact details and hours are labeled for replacement before launch. The newsletter is disabled until a real endpoint and privacy policy are available; social and policy labels do not pretend to be working links. Lint, typecheck and build passed, with six refreshed local viewport/theme captures and overflow checks. Screen-reader and physical-device review remain open.
+
+## Comparison retired (2026-12-24)
+
+The comparison link and route were removed at the owner's request. Earlier footer compositions and review results are historical.

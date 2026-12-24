@@ -1,5 +1,9 @@
 # Progress
 
+- Home hero redesign slice uses the supplied Sevenco video and extracted poster, with muted playback, pause control and reduced-motion fallback. Isolated browser checks passed; visual scoring, real-media contrast and final review remain outstanding. See cook/ROUNDS.md.
+
+- Redesign Phase 1 implemented on branch redesign/phase-1-navbar for review. The centered storefront header and modal browse drawer preserve catalog and cart behavior. Browser checks and screenshot limitations are recorded in cook/ROUNDS.md. Phase approval and commit remain pending.
+
 - Light/dark appearance implemented for storefront and Admin Portal, with device preference by default; local verification is recorded below. See `docs/pages/theme.md`.
 
 - Homepage-only error boundary slice approved by the user. Final route, verification and release limitations are consolidated in `docs/ui/redesign-report.md`; no deployment or commit was performed in this review.
@@ -307,3 +311,14 @@ Each implementation slice follows its spec, tests, desktop/mobile screenshots, I
 
 - Applied the footer Register button's green fill, dark text, font and uppercase styling to native buttons throughout the storefront and admin, preserving their individual dimensions and border shapes. Keyboard focus uses a green ring with a dark inner edge, and disabled behavior remains intact.
 - Root lint and typecheck passed; the production build and light/dark focus-ring check passed after the final CSS adjustment. Local Chrome sampled comparison, tracking and admin sign-in at 375 and 1440 px in light and dark settings, checking computed button colors, typography, overflow, focus and mobile menu operation. Authenticated admin workflows, screen readers and physical devices were not tested.
+
+## Comparison removal and button hover
+
+- Removed comparison controls, navigation, page and dedicated client API. The old comparison local-storage key is deleted on the next page load, with other storage preserved. Shared product, catalog, cart and order APIs were retained. Added homepage-style hover feedback and a moving arrow to suitable text submit buttons, leaving icon-only controls without arrows.
+- Lint, strict typecheck and production build passed. Local Chrome verified the removed page and API return 404, storage cleanup preserves another key, button hover and arrow behavior, reduced motion and no overflow at 375, 768 and 1440 px in light and dark themes. The navbar regression passed; the synthetic homepage populated/empty/error test passed against a local fixture build. `scripts/compare-removal-review.mjs` provides repeatable checks.
+- The full MongoDB-backed end-to-end suite was not run because a local mongod was not found. Historical comparison-only visual scripts and the former comparison-based public error test target the retired route and are no longer applicable. No deployment or commit.
+
+## Cook skill installation
+
+- Installed the requested Leonxlnx/cook skill locally at `.agents/skills/cook`. The requested `npx skills add` workflow could not clone the repository because Git was not on PATH, so the skill-installer direct-download fallback was used. Node is available; FFmpeg was not found on PATH, which limits Cook's supplied side-by-side image script until configured.
+- No storefront design or application code was changed. The proposed design work remains subject to owner approval and the project's slice gates.

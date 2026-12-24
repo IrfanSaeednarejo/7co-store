@@ -2,7 +2,7 @@
 
 ## Phase 8 read paths
 
-Anonymous cart refresh sends at most 20 `{id,slug}` pairs per request through a same-origin Next relay to a single indexed Product read. Larger carts use sequential batches. Comparison persists only up to three slugs and reads current public product details; it never duplicates checkout validation. Catalog search combines exact SKU/name and weighted text results with active brand/category name matches and stable sort keys.
+Anonymous cart refresh sends at most 20 `{id,slug}` pairs per request through a same-origin Next relay to a single indexed Product read. Larger carts use sequential batches. Catalog search combines exact SKU/name and weighted text results with active brand/category name matches and stable sort keys.
 
 Admin inventory filters and summary run as MongoDB aggregation stages. Reconciliation joins Product with active reservations inside MongoDB and returns counts plus bounded examples. Awaiting-preparation counts use a Product-independent OrderRequest-to-Shipment join instead of a global Shipment ID list. Reporting aggregates order snapshots, status events, shipment timestamps, returns and current active reservations. All admin routes remain behind `requireAdmin`.
 

@@ -51,13 +51,13 @@ This is a component plan, not a change to the existing component API.
 | `StorefrontFooter` | Navigation and factual service information, with no unsupported promises. |
 | `Container` / `Section` | Consistent content width, responsive gutters, section rhythm, heading hierarchy. |
 | `Button` / `TextLink` | Neutral pill primary, limited green accent pill, outlined secondary, visible focus, pending and disabled states. |
-| `ProductCard` | Real photo, verified name, price, availability, and working navigation; comparison action remains usable. |
+| `ProductCard` | Real photo, verified name, price, availability, and working navigation. |
 | `Price` / `SpecRow` / `Reference` | PKR and product facts in Geist Mono, wrapping safely on mobile. |
 | `StatusPanel` / `Skeleton` | Clear loading, empty, error, retry, and success messaging without fabricated facts. |
 | `Dialog` / `CartDrawer` | Dialog semantics, focus management, Escape/close, non-obscuring mobile layout. |
 | `ProductGallery` | Photo selection and explicit zoom; alternate view only where real photographs exist. |
 
-Preserve the existing anonymous manual order request, delivery pricing, cart verification, availability checks, comparison, and private tracking. Shared primitives currently serve admin screens too; any later token change must be scoped so staff functionality and contrast remain sound.
+Preserve the existing anonymous manual order request, delivery pricing, cart verification, availability checks and private tracking. Shared primitives currently serve admin screens too; any later token change must be scoped so staff functionality and contrast remain sound.
 
 ## Motion and imagery
 
@@ -71,7 +71,7 @@ Preserve the existing anonymous manual order request, delivery pricing, cart ver
 - Use only verified product names, prices, images, specifications, availability, and policy text from existing data or owner-approved copy.
 - Never create fictitious reviews, discounts, stock counts, warranty, authenticity, shipping speed, or scarcity claims. Mark mock content visibly as a placeholder in specifications, never as live shopper proof.
 - No customer reviews in Phase 10. Replace the earlier exclusive-offers concept with a curated collection drawn from existing product data, without discount claims. Current catalog contracts expose no review, discount/offer, or product-variant fields. Variant UI would require a separately flagged backend scope before implementation; no backend change is authorized by this document.
-- Keep `/`, `/catalog`, `/products/[slug]`, `/cart`, `/checkout`, `/order-confirmation/[reference]`, `/compare`, and tracking routes intact. Section specs will define page composition and responsive states one section at a time.
+- Keep `/`, `/catalog`, `/products/[slug]`, `/cart`, `/checkout`, `/order-confirmation/[reference]` and tracking routes intact. Section specs will define page composition and responsive states one section at a time.
 
 ## Accessibility and quality gate
 
@@ -80,12 +80,15 @@ Use semantic landmarks and headings, accessible names, 44 px targets, visible ke
 
 ## Implemented surfaces and outstanding work
 
-The storefront header, footer, homepage, catalog, product detail, cart, checkout, confirmation, tracking, comparison, and public recovery surfaces have scoped local implementations. See `docs/ui/storefront-inventory.md` for routes and data dependencies. The independent critique and subsequent product-led homepage refinement are recorded separately; real photography and whole-surface visual quality still need review. No claim of finished visual quality or production readiness follows from this document.
+The storefront header, footer, homepage, catalog, product detail, cart, checkout, confirmation, tracking, and public recovery surfaces have scoped local implementations. See `docs/ui/storefront-inventory.md` for routes and data dependencies. The independent critique and subsequent product-led homepage refinement are recorded separately; real photography and whole-surface visual quality still need review. No claim of finished visual quality or production readiness follows from this document.
 
-The storefront now uses semantic runtime color tokens for light and dark surfaces, text, actions and status; the Admin Portal retains a separate gold-accented set. A shared System/Light/Dark preference follows the device by default and is saved locally when explicitly selected. Appearance controls are in the storefront navigation and footer and in the admin header. Self-hosted Inter font declarations remain in scoped CSS modules. Geist Mono was part of the approved direction, but no separate Geist Mono asset was installed for these slices; existing system monospace fallbacks remain. Actual product imagery comes from the catalog. Hero, listing, related-product and comparison image failures use explicit unavailable fallbacks; cart and gallery have their own existing handling.
+The storefront now uses semantic runtime color tokens for light and dark surfaces, text, actions and status; the Admin Portal retains a separate gold-accented set. A shared System/Light/Dark preference follows the device by default and is saved locally when explicitly selected. Appearance controls are in the storefront navigation and footer and in the admin header. Self-hosted Inter font declarations remain in scoped CSS modules. Geist Mono was part of the approved direction, but no separate Geist Mono asset was installed for these slices; existing system monospace fallbacks remain. Actual product imagery comes from the catalog. Hero, listing, and related-product image failures use explicit unavailable fallbacks; cart and gallery have their own existing handling.
 
 Local motion uses short CSS color and image feedback, no scroll hijacking, and reduced-motion overrides. Full accessibility, real-user Core Web Vitals, real image delivery, and authenticated admin visual comparison remain outstanding.
 
 ## Appearance behavior
 
 The root initializes the effective color scheme before hydration when browser scripting is available. The System option follows changes in device preference; explicit choices persist in local storage and synchronize between tabs. When storage is unavailable, changes apply for the current visit. With JavaScript disabled, CSS follows the device preference. Storefront green and admin gold remain distinct, with semantic light and dark colors for text, surfaces, focus, actions and status. See `docs/pages/theme.md` for the scope and test plan.
+
+## Storefront navigation redesign (Phase 1 review)
+The header uses a centered Sevenco text wordmark, a solid light surface and a full-height warm neutral browsing dialog. Navigation colors and focus styles are scoped to the storefront header; the existing dark green footer remains independently scoped. Further shared system decisions are subject to later page approvals.

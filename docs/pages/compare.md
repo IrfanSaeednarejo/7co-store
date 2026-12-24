@@ -1,5 +1,10 @@
 # Watch comparison
 
+
+## Status: retired (2026-12-24)
+
+The owner removed watch comparison, its dedicated route and API, and requested cleanup of its local browser data. The earlier specification below is retained as historical context and is no longer an active feature contract.
+
 ## Purpose and route
 Let anonymous shoppers compare up to three published watches at `/compare`.
 

@@ -129,3 +129,7 @@ The owner approved a footer-only adaptation of the supplied reference. Keep the 
 ## Footer placeholder content (2026-12-24)
 
 The owner subsequently authorized temporary sample content and creative freedom for the footer, superseding the earlier omission of sample contact information. Example address, contact details and hours must be visibly identified as examples and replaced before launch. The newsletter remains unavailable until backed by a real subscription service and privacy policy. Social and legal labels are placeholders until real destinations are supplied. No payment method is implied.
+
+## Comparison removal and button hover (2026-12-24)
+
+The owner requested removal of the watch comparison feature, including its page, controls, dedicated API and stored selections. This supersedes earlier comparison decisions. On page load the retired `sevenco.compare.v1` local-storage key is removed; other browser storage is untouched. Existing catalog, cart, order and tracking APIs remain in place. Text submit actions use the homepage arrow treatment, while icon-only controls keep their existing icons. Button hover remains green and respects reduced motion.

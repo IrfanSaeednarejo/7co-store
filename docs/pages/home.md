@@ -35,3 +35,6 @@ One H1; landmarks; descriptive alt text; keyboard-visible focus; AA contrast; no
 
 ## Test plan
 Check hero CTA, category/product navigation, loading/error/empty data, keyboard focus order, mobile layout, metadata, and reduced motion.
+
+## Hero redesign slice (review)
+The approved hero uses the supplied Sevenco video in a full-width layout with lower-centered copy. Playback is muted, inline and looping, with a pause control; reduced motion and video failure display a poster extracted from the supplied footage. Catalog-derived selected-watch facts and links remain available independently of the video. The hero reserves its height across loading and error states. The existing sections below remain in their current order for later slice reviews.

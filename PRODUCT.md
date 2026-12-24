@@ -10,7 +10,7 @@ web
 User specified: Next.js App Router, TypeScript, and Tailwind CSS in `client/`; Node.js, Express, TypeScript, and MongoDB via Mongoose in `server/`.
 
 ## Users
-- Shoppers browsing and comparing watches who need clear product details and a straightforward order-request flow.
+- Shoppers browsing watches who need clear product details and a straightforward order-request flow.
 - Store staff reviewing incoming requests and maintaining the catalog.
 
 ## Product Purpose
@@ -20,7 +20,7 @@ Sevenco Store helps shoppers discover watches and submit an order request. Succe
 The product combines a watch catalog with a no-payment order-request workflow that puts requests directly in an admin dashboard for manual handling. No broader market differentiation has been established.
 
 ## Operating Context
-Shoppers search, filter, sort, and compare products, then submit contact and delivery details with their cart. Staff review requests and manage products and catalog groupings in the admin area. The experience must work on mobile as well as desktop.
+Shoppers search, filter, and sort products, then submit contact and delivery details with their cart. Staff review requests and manage products and catalog groupings in the admin area. The experience must work on mobile as well as desktop.
 
 ## Capabilities and Constraints
 - In scope: catalog, search, filters, cart, checkout without payment, order confirmation, and admin dashboard.
@@ -38,7 +38,7 @@ Customer-facing brand name: **Sevenco Store**. The brief requires a bold, modern
 The project brief is the source for the product scope and technical constraints. No approved product catalog, product imagery, testimonials, pricing claims, or other marketing evidence has been provided. Do not fabricate these.
 
 ## Product Principles
-- Make product information and comparison clear.
+- Make product information clear.
 - Keep order submission straightforward and explain that staff process it manually.
 - Collect only the information needed to process an order request.
 - Make the core shopper and staff workflows usable on keyboard and mobile.
