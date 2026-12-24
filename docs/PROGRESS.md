@@ -1,5 +1,15 @@
 # Progress
 
+- Completed fresh isolated database and end-to-end regression; recorded admin source/login visual comparison. Prepared `docs/ui/home-error-boundary.md` for the remaining homepage-only unexpected-error gap; application code is unchanged for that proposal pending slice review.
+
+- Admin isolation follow-up: pre-redesign source comparison found no changes in admin routes/components, global CSS, root layout or Tailwind; shared header/cart changes remain storefront-scoped. Saved and fresh 1440px admin login captures were visually compared; the isolated browser suite exercised staff workflows. Authenticated admin screen-by-screen visual comparison remains open.
+
+- Homepage refinement approved by the user. Fresh isolated MongoDB inventory, delivery, reservation, shipment, workflow and index-readiness suites passed. Full local end-to-end browser regression passed at 1440px and 390px after correcting a stale catalog-search test locator. Tests used synthetic data and mocked Cloudinary; no production order, deployment or commit. Build, lint and diff check passed. See `docs/ui/design-critique.md` for limits and local sample timings.
+
+- Homepage refinement implemented after user approval. Synthetic seven-width and state checks passed; axe reported no populated-mobile violations after a label fix. A delayed-response loading reservation was independently reviewed and received ship for that finding only. Real photography, full commerce/admin regression and field performance remain open; see `docs/ui/homepage-refinement.md`. No deployment or commit.
+
+- Public runtime-error slice approved. Independent homepage design assessment found the current composition below the requested distinctive art-direction bar; `docs/ui/design-critique.md` and `docs/ui/homepage-refinement.md` record findings and a concrete next proposal. Fixed broken storefront hero and product-list image fallbacks using synthetic failure tests. Installed the requested Vercel skills; ui.sh is excluded by the user. Axe and preliminary local measurements recorded in the critique; full MongoDB, admin, real-image and field-performance checks remain open. No deployment or commit was performed by this review.
+
 - Public segment error boundaries implemented after proposal approval. Lint/build and a synthetic comparison-boundary failure/retry passed at seven widths; other boundaries were compiled but not individually triggered. Homepage/root errors remain outside the slice. See `docs/ui/public-errors.md`; no deployment or commit.
 
 - Public not-found slice approved by the user, with documented verification limitations. Prepared `docs/ui/public-errors.md`; runtime error boundaries remain unchanged pending proposal review.

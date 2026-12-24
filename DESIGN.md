@@ -1,6 +1,6 @@
 # Phase 10 design system — proposed
 
-Status: Phase 10 direction approved; navbar implemented locally, remaining sections pending. These tokens apply to the customer storefront only. Admin screens must retain their current appearance. Existing routes, data contracts, and order flow remain authoritative. See [the UI audit](docs/ui/audit.md) and [navbar evidence](docs/ui/navbar.md).
+Status: Phase 10 direction approved; the listed storefront slices are implemented locally and undergoing refinement and regression review. The homepage refinement is implemented locally and awaits slice review; the independent finish verdict covered only its loading reservation. See `docs/ui/homepage-refinement.md`. These tokens apply to the customer storefront only. Admin screens must retain their current appearance. Existing routes, data contracts, and order flow remain authoritative. See [the UI audit](docs/ui/audit.md) and [navbar evidence](docs/ui/navbar.md).
 
 ## Direction and source
 
@@ -76,3 +76,12 @@ Preserve the existing anonymous manual order request, delivery pricing, cart ver
 ## Accessibility and quality gate
 
 Use semantic landmarks and headings, accessible names, 44 px targets, visible keyboard focus, AA contrast, useful product alt text, and status announcements. Respect reduced motion in every nonessential effect. At each approved section, verify desktop and mobile rendering, keyboard behavior, supported states, and the build using `docs/TESTING.md` and the relevant page spec.
+
+
+## Implemented surfaces and outstanding work
+
+The storefront header, footer, homepage, catalog, product detail, cart, checkout, confirmation, tracking, comparison, and public recovery surfaces have scoped local implementations. See `docs/ui/storefront-inventory.md` for routes and data dependencies. The independent critique and subsequent product-led homepage refinement are recorded separately; real photography and whole-surface visual quality still need review. No claim of finished visual quality or production readiness follows from this document.
+
+The current implementation repeats color values and self-hosted Inter font declarations across scoped CSS modules. This limits unintended admin changes but is not yet a unified runtime token layer; consolidation requires storefront and admin regression checks. Geist Mono was part of the approved direction, but no separate Geist Mono asset was installed for these slices; existing system monospace fallbacks remain. Actual product imagery comes from the catalog. Hero, listing, related-product and comparison image failures use explicit unavailable fallbacks; cart and gallery have their own existing handling.
+
+Local motion uses short CSS color and image feedback, no scroll hijacking, and reduced-motion overrides. Full accessibility, real-user Core Web Vitals, real image delivery, and authenticated admin visual comparison remain outstanding.
