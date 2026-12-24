@@ -10,9 +10,12 @@
   },
   "dependencies": {
     "@sevenco/shared": "*",
+    "clsx": "^2.1.1",
+    "motion": "^15.0.3",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tailwind-merge": "^3.7.3"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",

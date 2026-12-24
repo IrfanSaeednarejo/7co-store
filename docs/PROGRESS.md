@@ -297,3 +297,8 @@ Each implementation slice follows its spec, tests, desktop/mobile screenshots, I
 
 - Added a pointer-following, 350 px masked dot spotlight confined to the footer. The effect uses the existing green palette and is disabled for reduced motion and non-hover devices; footer content and layout are unchanged. This is a lightweight CSS adaptation, not the source WebGL dot animation.
 - Root lint, typecheck and production build passed. Local Chrome checked the effect in light and dark settings, pointer tracking, reduced-motion fallback, existing navigation and absence of page errors. Visual review used a temporary screenshot.
+
+## Shared button gradient border
+
+- Added the requested reusable HoverBorderGradient component and its dependencies. Existing native buttons across storefront and admin receive a shared CSS border animation so their semantics, sizing and handlers remain intact; disabled buttons do not animate. The CSS border is an adaptation rather than an exact rendering of the source Motion component. Storefront hover uses green and admin hover uses gold to preserve their respective themes; reduced motion stops animation.
+- Root lint, strict typecheck and production build passed. Local Chrome sampled enabled native buttons on comparison, tracking and admin login at 375 and 1440 px in light and dark themes, checking generated border, hover, focus, reduced motion, no page overflow and mobile menu behavior. Authenticated admin workflows, physical devices and screen readers were not tested in this slice.

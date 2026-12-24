@@ -89,3 +89,36 @@ html:has(.cart-drawer[open]) {
 
 .appearance-control { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; color: var(--ui-secondary); font-size: .875rem; }
 .appearance-control select { min-height: 44px; padding: .5rem 2rem .5rem .75rem; border: 1px solid var(--ui-muted); border-radius: 4px; background-color: var(--ui-surface); color: var(--ui-primary); }
+
+/* A border-only adaptation of Hover Border Gradient for native project buttons. */
+@property --button-glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+:where(button) { position: relative; }
+:where(button):not(:disabled)::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  z-index: 1;
+  padding: 2px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: conic-gradient(from var(--button-glow-angle), transparent 0deg, rgba(255,255,255,.9) 28deg, transparent 65deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: button-border-glow 4s linear infinite;
+}
+@keyframes button-border-glow { to { --button-glow-angle: 360deg; } }
+@media (hover: hover) {
+  :where(button):not(:disabled):hover::after {
+    background: var(--sf-accent);
+    animation-play-state: paused;
+  }
+  body:has(#admin-appearance) :where(button):not(:disabled):hover::after { background: var(--ui-accent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(button):not(:disabled)::after { animation: none; }
+}
