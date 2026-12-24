@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { Suspense } from "react";
 import { CatalogOptionsResponseSchema, CatalogResponseSchema } from "@sevenco/shared";
 import { ProductCard } from "../../components/ui/product-card";
@@ -72,7 +73,19 @@ export default function HomePage() {
       <div className={styles.sectionHeader}><h2 id="featured-heading">Selected watches</h2><Link href="/catalog" className={styles.textLink}>View all watches <Arrow /></Link></div>
       <Suspense fallback={<div aria-busy="true"><p role="status" className={styles.muted}>Loading selected watches…</p><div aria-hidden="true" className={styles.products}>{[1, 2, 3].map(id => <div key={id} className={styles.skeleton} />)}</div></div>}><SelectedWatches products={products} /></Suspense>
     </Container></section><Suspense fallback={<div className={styles.categoryLoading} role="status">Loading categories…</div>}><Categories /></Suspense>
-    <Container><section className={styles.editorial} aria-labelledby="editorial-heading"><h2 id="editorial-heading">Take a closer look.</h2><div><p>Explore product photos, watch specifications and prices before you send an order request.</p><Link href="/catalog" className={styles.textLink}>Explore watches <Arrow /></Link></div></section></Container>
+    <section className={styles.editorial} aria-labelledby="editorial-heading"><Container>
+      <div className={styles.storyGrid}>
+        <div className={styles.storyMedia}>
+          <Image src="/media/sevenco-story.webp" alt="Two people examining watches" fill sizes="(min-width: 1440px) 1200px, (min-width: 768px) 90vw, 135vw" className={styles.storyImage} />
+        </div>
+        <div className={styles.storyCopy}>
+          <p className={styles.storyLabel}>Our story</p>
+          <h2 id="editorial-heading">A watch for your moments</h2>
+          <p>At Sevenco, we believe a watch can be part of the everyday and the moments you remember. Explore the collection and find a piece that feels right for you.</p>
+          <Link href="/catalog" className={styles.storyAction}>Explore watches <Arrow /></Link>
+        </div>
+      </div>
+    </Container></section>
   </main>;
 }
 

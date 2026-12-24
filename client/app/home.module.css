@@ -371,3 +371,68 @@ a:hover > .arrow { transform: translateX(4px); }
   .featured .sectionHeader { margin-bottom: 1.25rem; }
   .featured .carouselControls { margin-bottom: .5rem; }
 }
+
+/* Story section: the same light storefront roles used by nearby sections. */
+.editorial {
+  --story-surface: #fcf9f5;
+  --story-ink: #29221c;
+  --story-muted: #5c5148;
+  --story-line: #d3c9bc;
+  --story-accent: #175b42;
+  display: block;
+  color-scheme: light;
+  background: var(--story-surface);
+  color: var(--story-ink);
+  border-top: 1px solid var(--story-line);
+  padding-block: clamp(4rem, 8vw, 7.5rem);
+}
+.storyGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: center;
+  gap: clamp(3rem, 10vw, 9rem);
+}
+.storyMedia { position: relative; min-width: 0; aspect-ratio: 1 / 1; overflow: hidden; background: var(--story-line); }
+.storyImage { object-fit: cover; object-position: 56% center; }
+.storyCopy { max-width: 24rem; min-width: 0; }
+.editorial .storyLabel {
+  margin: 0 0 1.5rem;
+  color: var(--story-muted);
+  font-size: .75rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.editorial .storyCopy h2 {
+  max-width: 21ch;
+  font-size: clamp(1.75rem, 2.2vw, 2rem);
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.editorial .storyCopy h2 + p { margin: 1.5rem 0 0; color: var(--story-muted); line-height: 1.7; }
+.storyAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  min-height: 48px;
+  margin-top: 2rem;
+  padding: .7rem 1.15rem;
+  border: 1px solid var(--story-muted);
+  color: var(--story-ink);
+  font-size: .8125rem;
+  font-weight: 600;
+  transition: border-color 180ms ease, color 180ms ease;
+}
+.storyAction:hover { border-color: var(--story-accent); color: var(--story-accent); }
+.editorial :focus-visible { outline: 2px solid var(--story-accent); outline-offset: 4px; }
+@media (max-width: 767px) {
+  .storyGrid { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .storyMedia { aspect-ratio: 4 / 3; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .storyAction:hover .arrow { transform: none; }
+}
