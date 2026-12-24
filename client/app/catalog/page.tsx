@@ -45,7 +45,7 @@ export default async function CatalogPage({ searchParams }: Props) {
           <span aria-hidden="true"> / </span>
           <span aria-current="page">Watches</span>
         </nav>
-        <div className={styles.heading}><h1>Watches</h1><p>Browse the collection, compare details and find your watch.</p></div>
+        <div className={styles.heading}><h1>Watches</h1><p>Browse the collection, explore details and find your watch.</p></div>
         <CatalogView
           query={query}
           result={products.status === "fulfilled" ? products.value : undefined}

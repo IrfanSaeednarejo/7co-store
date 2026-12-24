@@ -60,6 +60,7 @@ function Navbar({ pathname }: { pathname: string }) {
   const searchButton = useRef<HTMLButtonElement>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const status = useRef<HTMLParagraphElement>(null);
+  const browseDialog = useRef<HTMLDialogElement>(null);
   const data = useNavbarData();
   const { lines, openDrawer } = useCart();
   const count = lines.reduce((total, line) => total + BigInt(line.quantity), BigInt(0));
@@ -81,7 +82,7 @@ function Navbar({ pathname }: { pathname: string }) {
     media.addEventListener("change", change);
     return () => media.removeEventListener("change", change);
   }, []);
-  const desktop = useSyncExternalStore(
+  useSyncExternalStore(
     subscribe,
     () => window.matchMedia("(min-width: 50rem)").matches,
     () => false,
@@ -120,9 +121,20 @@ function Navbar({ pathname }: { pathname: string }) {
   }, []);
   useEffect(() => {
     if (panel === "search") searchInput.current?.focus();
+    if (panel !== "browse") return;
+    const dialog = browseDialog.current;
+    if (!dialog) return;
+    const previousOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    dialog.showModal();
+    return () => {
+      document.documentElement.style.overflow = previousOverflow;
+      if (dialog.open) dialog.close();
+    };
   }, [panel]);
 
   function close(restore = true) {
+    if (panel === "browse" && browseDialog.current?.open) browseDialog.current.close();
     if (restore) (panel === "search" ? searchButton : browseButton).current?.focus();
     setPanel(null);
   }
@@ -140,14 +152,6 @@ function Navbar({ pathname }: { pathname: string }) {
   const utilityLinks = (
     <>
       <Link
-        href="/compare"
-        className={styles.control}
-        aria-current={pathname === "/compare" ? "page" : undefined}
-        onClick={() => close(false)}
-      >
-        Compare
-      </Link>
-      <Link
         href="/track-order"
         className={styles.control}
         aria-current={pathname === "/track-order" ? "page" : undefined}
@@ -163,7 +167,7 @@ function Navbar({ pathname }: { pathname: string }) {
         ref={browseButton}
         type="button"
         className={styles.control}
-        aria-label={desktop ? "Watches" : panel === "browse" ? "Close menu" : "Open menu"}
+        aria-label={panel === "browse" ? "Close menu" : "Open menu"}
         aria-expanded={panel === "browse"}
         aria-controls="store-browse"
         onClick={() => {
@@ -171,21 +175,36 @@ function Navbar({ pathname }: { pathname: string }) {
           if (!data.started) void data.load();
         }}
       >
-        {desktop ? (
-          <>
-            Watches <Icon name="chevron" />
-          </>
-        ) : (
-          <Icon name={panel === "browse" ? "close" : "menu"} />
-        )}
+        <Icon name="menu" />
       </button>
       {panel === "browse" && (
-        <div id="store-browse" data-nav-panel className={styles.panel}>
+        <dialog
+          ref={browseDialog}
+          id="store-browse"
+          data-nav-panel
+          className={styles.browseDialog}
+          aria-label="Browse watches"
+          onCancel={(event) => { event.preventDefault(); close(); }}
+          onKeyDown={(event) => {
+            if (event.key !== "Tab") return;
+            const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
+              'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex]:not([tabindex="-1"])'
+            )).filter((element) => element.getClientRects().length > 0);
+            const first = controls[0];
+            const last = controls[controls.length - 1];
+            if (!first || !last) return;
+            if (event.shiftKey && document.activeElement === first) {
+              event.preventDefault();
+              last.focus();
+            } else if (!event.shiftKey && document.activeElement === last) {
+              event.preventDefault();
+              first.focus();
+            }
+          }}
+        >
           <nav aria-label="Browse watches" className={styles.panelInner}>
             <div className={styles.panelTop}>
-              <Link href="/catalog" className={styles.all} onClick={() => close(false)}>
-                All watches <Icon name="arrow" />
-              </Link>
+              <span className={styles.drawerWordmark}>Sevenco Store</span>
               <button
                 type="button"
                 className={styles.control}
@@ -195,6 +214,9 @@ function Navbar({ pathname }: { pathname: string }) {
                 <Icon name="close" />
               </button>
             </div>
+            <Link href="/catalog" className={styles.all} onClick={() => close(false)}>
+              All watches <Icon name="arrow" />
+            </Link>
             <div className={styles.groups}>
               {(["categories", "brands"] as const).map((kind) => {
                 const entries = data.entries.filter(
@@ -277,10 +299,10 @@ function Navbar({ pathname }: { pathname: string }) {
                 </button>
               )}
             </div>
-            {!desktop && <div className={styles.mobileLinks}>{utilityLinks}</div>}
+            <div className={styles.mobileLinks}>{utilityLinks}</div>
             <AppearanceControl id="nav-appearance" />
           </nav>
-        </div>
+        </dialog>
       )}
     </div>
   );
@@ -295,7 +317,7 @@ function Navbar({ pathname }: { pathname: string }) {
         }
       }}
       onBlur={(event) => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node))
+        if (panel !== "browse" && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node))
           setPanel(null);
       }}
     >
@@ -317,6 +339,7 @@ function Navbar({ pathname }: { pathname: string }) {
         Skip to content
       </a>
       <div className={styles.row}>
+        {browse}
         <Link
           href="/"
           aria-label="Sevenco Store home"
@@ -325,12 +348,6 @@ function Navbar({ pathname }: { pathname: string }) {
         >
           Sevenco Store
         </Link>
-        {desktop && browse}
-        {desktop && (
-          <nav aria-label="Main navigation" data-desktop-links>
-            {utilityLinks}
-          </nav>
-        )}
         <div className={styles.utilities}>
           <div>
             <button
@@ -413,7 +430,6 @@ function Navbar({ pathname }: { pathname: string }) {
             )}
           </button>
         </div>
-        {!desktop && browse}
       </div>
     </header>
   );
@@ -483,7 +499,6 @@ export function StorefrontFooter() {
           <div className={footerStyles.utilities}>
             <nav aria-label="Footer navigation" className={footerStyles.navigation}>
               <Link href="/catalog">Watches</Link>
-              <Link href="/compare">Compare</Link>
               <Link href="/cart">Cart</Link>
               <Link href="/track-order">Track order</Link>
             </nav>

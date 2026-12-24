@@ -15,7 +15,6 @@ import { Gallery } from "./gallery";
 import { WatchViewer } from "./watch-viewer";
 import { Purchase } from "./purchase";
 import { RetryProduct } from "./retry";
-import { CompareToggle } from "../../../components/compare-toggle";
 import styles from "./product.module.css";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -123,7 +122,6 @@ export default async function ProductPage({ params }: Props) {
             {data.shortDescription && (
               <p className="mt-5 max-w-prose text-secondary">{data.shortDescription}</p>
             )}
-            <CompareToggle slug={data.slug} />
           </div>
 
           <div className={`${styles.details} min-w-0 space-y-8`}>
