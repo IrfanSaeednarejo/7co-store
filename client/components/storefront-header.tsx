@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { AppearanceControl } from "./appearance";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useCart } from "./cart/cart-context";
@@ -277,6 +278,7 @@ function Navbar({ pathname }: { pathname: string }) {
               )}
             </div>
             {!desktop && <div className={styles.mobileLinks}>{utilityLinks}</div>}
+            <AppearanceControl id="nav-appearance" />
           </nav>
         </div>
       )}
@@ -436,6 +438,7 @@ export function StorefrontFooter() {
             <Link href="/track-order">Track order</Link>
           </div>
         </nav>
+        <AppearanceControl id="store-appearance" />
       </div>
     </footer>
   );

@@ -6,15 +6,15 @@
   font-display: swap;
 }
 .header {
-  --nav-text: #e4f1eb;
-  --nav-secondary: #c9cbcf;
-  --nav-accent: #34d59a;
+  --nav-text: var(--sf-text);
+  --nav-secondary: var(--sf-secondary);
+  --nav-accent: var(--sf-accent);
   position: sticky;
   top: 0;
   z-index: 40;
   color: var(--nav-text);
-  background: #000;
-  border-bottom: 1px solid #303236;
+  background: var(--sf-canvas);
+  border-bottom: 1px solid var(--sf-divider);
   font-family: "Sevenco Inter", sans-serif;
   font-size: 14px;
   font-weight: 400;
@@ -26,7 +26,7 @@
 }
 .header ::selection {
   background: var(--nav-accent);
-  color: #000;
+  color: var(--sf-on-action);
 }
 .header :focus-visible {
   outline: 2px solid var(--nav-accent);
@@ -71,7 +71,7 @@
 }
 .control:hover,
 .control[aria-expanded="true"] {
-  background: #242628;
+  background: var(--sf-hover);
 }
 .control[aria-expanded="true"] {
   color: var(--nav-accent);
@@ -102,7 +102,7 @@
   right: 1px;
   top: 0;
   background: var(--nav-text);
-  color: #000;
+  color: var(--sf-on-action);
   border-radius: 10px;
   min-width: 15px;
   padding: 1px 3px;
@@ -113,12 +113,12 @@
 .panel {
   position: absolute;
   inset: 100% 0 auto;
-  background: #131415;
-  border-bottom: 1px solid #494b50;
+  background: var(--sf-surface);
+  border-bottom: 1px solid var(--sf-border);
   max-height: calc(100dvh - var(--navbar-height, 65px));
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-color: #6b6e75 #131415;
+  scrollbar-color: var(--sf-control) var(--sf-surface);
   animation: enter 180ms ease-out;
 }
 .panelInner {
@@ -132,7 +132,7 @@
   justify-content: space-between;
   gap: 16px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #303236;
+  border-bottom: 1px solid var(--sf-divider);
 }
 .all {
   color: var(--nav-accent);
@@ -165,7 +165,7 @@
 .placeholder span {
   width: 70%;
   height: 16px;
-  background: #242628;
+  background: var(--sf-hover);
 }
 .placeholder span:last-child {
   width: 48%;
@@ -185,7 +185,7 @@
 }
 .list a:hover {
   color: var(--nav-accent);
-  background: #242628;
+  background: var(--sf-hover);
 }
 .status {
   color: var(--nav-secondary);
@@ -193,7 +193,7 @@
   line-height: 1.5;
 }
 .error {
-  color: #ff7a85;
+  color: var(--sf-error);
 }
 .actions {
   display: flex;
@@ -202,11 +202,11 @@
   margin-top: 12px;
 }
 .outline {
-  border: 1px solid #6b6e75;
+  border: 1px solid var(--sf-control);
 }
 /* The default control border is 3.61:1 on the panel; strengthen on hover. */
 .outline:hover {
-  border-color: #c9cbcf;
+  border-color: var(--sf-secondary);
 }
 .control:disabled {
   cursor: wait;
@@ -214,7 +214,7 @@
 .mobileLinks {
   margin-top: 24px;
   padding-top: 12px;
-  border-top: 1px solid #303236;
+  border-top: 1px solid var(--sf-divider);
 }
 .searchLabel {
   display: block;
@@ -229,8 +229,8 @@
   min-width: 0;
   width: 100%;
   min-height: 48px;
-  background: #000;
-  border: 1px solid #6b6e75;
+  background: var(--sf-canvas);
+  border: 1px solid var(--sf-control);
   color: var(--nav-text);
   border-radius: 0;
   padding: 10px 14px;
@@ -242,11 +242,11 @@
 }
 .submit {
   background: var(--nav-text);
-  color: #000;
+  color: var(--sf-on-action);
   padding-inline: 24px;
 }
 .submit:hover {
-  background: #c9cbcf;
+  background: var(--sf-action-hover);
 }
 .searchClose {
   display: flex;
@@ -258,8 +258,8 @@
   top: 8px;
   left: 16px;
   padding: 12px 20px;
-  background: #e4f1eb;
-  color: #000;
+  background: var(--sf-action);
+  color: var(--sf-on-action);
   transform: translateY(-200%);
   z-index: 1;
 }

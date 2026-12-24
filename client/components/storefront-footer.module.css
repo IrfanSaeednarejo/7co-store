@@ -1,13 +1,13 @@
-﻿@font-face { font-family: FooterInter; src: url('/fonts/inter/InterVariable.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
-.footer { border-top: 1px solid #303236; background: #131415; color: #e4f1eb; font-family: FooterInter, sans-serif; }
-.footer :focus-visible { outline: 2px solid #34d59a; outline-offset: 3px; }
+@font-face { font-family: FooterInter; src: url('/fonts/inter/InterVariable.woff2') format('woff2'); font-style: normal; font-weight: 100 900; font-display: swap; }
+.footer { border-top: 1px solid var(--sf-divider); background: var(--sf-surface); color: var(--sf-text); font-family: FooterInter, sans-serif; }
+.footer :focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 3px; }
 .inner { width: 100%; max-width: 1440px; margin: 0 auto; padding: 3rem 1rem 4rem; display: grid; gap: 2rem; }
 .brand { display: inline-flex; align-items: center; min-height: 44px; width: fit-content; font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 500; letter-spacing: -.035em; }
 .navigation { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
 .group { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
-.group h2 { margin-bottom: .75rem; color: #c9cbcf; font-size: .875rem; font-weight: 500; }
-.group a { display: inline-flex; min-height: 44px; align-items: center; color: #e4f1eb; font-size: .9375rem; transition: color 180ms ease; }
-.group a:hover, .brand:hover { color: #34d59a; }
+.group h2 { margin-bottom: .75rem; color: var(--sf-secondary); font-size: .875rem; font-weight: 500; }
+.group a { display: inline-flex; min-height: 44px; align-items: center; color: var(--sf-text); font-size: .9375rem; transition: color 180ms ease; }
+.group a:hover, .brand:hover { color: var(--sf-accent); }
 @media (min-width: 640px) { .inner { padding-inline: 1.5rem; grid-template-columns: 1fr 1fr; } }
 @media (min-width: 1024px) { .inner { padding: 4rem 2.5rem 5rem; grid-template-columns: 2fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .footer *, .footer *::before, .footer *::after { transition: none !important; } }

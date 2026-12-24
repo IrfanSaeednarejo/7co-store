@@ -4,16 +4,44 @@
 
 :root {
   color-scheme: dark;
-  background: #090a0c;
-  color: #f4f3ef;
-  caret-color: #d7a84b;
-  accent-color: #d7a84b;
+  --ui-canvas: #090a0c; --ui-surface: #12151a; --ui-raised: #1b2027; --ui-interactive: #262c34;
+  --ui-primary: #f4f3ef; --ui-secondary: #b7bbc2; --ui-muted: #a4a9b1;
+  --ui-accent: #d7a84b; --ui-accent-hover: #f0c66d; --ui-success: #48b887; --ui-warning: #f0b84b; --ui-error: #f06a64;
+  --sf-canvas: #000; --sf-surface: #131415; --sf-hover: #242628; --sf-divider: #303236; --sf-border: #494b50; --sf-control: #6b6e75;
+  --sf-text: #e4f1eb; --sf-secondary: #c9cbcf; --sf-accent: #34d59a; --sf-action: #e4f1eb; --sf-on-action: #000; --sf-action-hover: #34d59a;
+  --sf-success: #a8e8cc; --sf-error: #ff7a85; --sf-warning: #f5c76b;
+  background: var(--ui-canvas);
+  color: var(--ui-primary);
+  caret-color: var(--ui-accent);
+  accent-color: var(--ui-accent);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --ui-canvas: #f7faf8; --ui-surface: #fff; --ui-raised: #e8f0eb; --ui-interactive: #aabbb0;
+  --ui-primary: #17221e; --ui-secondary: #46594f; --ui-muted: #52665a;
+  --ui-accent: #805300; --ui-accent-hover: #694400; --ui-success: #006c48; --ui-warning: #805300; --ui-error: #a92232;
+  --sf-canvas: #f7faf8; --sf-surface: #fff; --sf-hover: #e8f0eb; --sf-divider: #c5d1c9; --sf-border: #aabbb0; --sf-control: #6b7d73;
+  --sf-text: #17221e; --sf-secondary: #46594f; --sf-accent: #006c48; --sf-action: #14251e; --sf-on-action: #fff; --sf-action-hover: #006c48;
+  --sf-success: #006c48; --sf-error: #a92232; --sf-warning: #805300;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+  color-scheme: light;
+  --ui-canvas: #f7faf8; --ui-surface: #fff; --ui-raised: #e8f0eb; --ui-interactive: #aabbb0;
+  --ui-primary: #17221e; --ui-secondary: #46594f; --ui-muted: #52665a;
+  --ui-accent: #805300; --ui-accent-hover: #694400; --ui-success: #006c48; --ui-warning: #805300; --ui-error: #a92232;
+  --sf-canvas: #f7faf8; --sf-surface: #fff; --sf-hover: #e8f0eb; --sf-divider: #c5d1c9; --sf-border: #aabbb0; --sf-control: #6b7d73;
+  --sf-text: #17221e; --sf-secondary: #46594f; --sf-accent: #006c48; --sf-action: #14251e; --sf-on-action: #fff; --sf-action-hover: #006c48;
+  --sf-success: #006c48; --sf-error: #a92232; --sf-warning: #805300;
+  }
 }
 
 html {
   min-height: 100%;
   scroll-behavior: smooth;
-  scrollbar-color: #525963 #12151a;
+  scrollbar-color: var(--ui-muted) var(--ui-surface);
 }
 
 body {
@@ -22,12 +50,12 @@ body {
 }
 
 ::selection {
-  color: #090a0c;
-  background: #f0c66d;
+  color: var(--ui-canvas);
+  background: var(--ui-accent-hover);
 }
 
 :focus-visible {
-  outline: 2px solid #f0c66d;
+  outline: 2px solid var(--ui-accent-hover);
   outline-offset: 3px;
 }
 
@@ -58,3 +86,6 @@ html:has(.cart-drawer[open]) {
     transition-duration: 0.01ms !important;
   }
 }
+
+.appearance-control { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; color: var(--ui-secondary); font-size: .875rem; }
+.appearance-control select { min-height: 44px; padding: .5rem 2rem .5rem .75rem; border: 1px solid var(--ui-muted); border-radius: 4px; background-color: var(--ui-surface); color: var(--ui-primary); }

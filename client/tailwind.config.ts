@@ -5,20 +5,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        canvas: "#090A0C",
-        surface: "#12151A",
-        raised: "#1B2027",
-        interactive: "#262C34",
-        primary: "#F4F3EF",
-        secondary: "#B7BBC2",
-        muted: "#A4A9B1",
+        canvas: "var(--ui-canvas)",
+        surface: "var(--ui-surface)",
+        raised: "var(--ui-raised)",
+        interactive: "var(--ui-interactive)",
+        primary: "var(--ui-primary)",
+        secondary: "var(--ui-secondary)",
+        muted: "var(--ui-muted)",
         accent: {
-          DEFAULT: "#D7A84B",
-          hover: "#F0C66D",
+          DEFAULT: "var(--ui-accent)",
+          hover: "var(--ui-accent-hover)",
         },
-        success: "#48B887",
-        warning: "#F0B84B",
-        error: "#F06A64",
+        success: "var(--ui-success)",
+        warning: "var(--ui-warning)",
+        error: "var(--ui-error)",
       },
       fontFamily: {
         sans: ["ui-sans-serif", "system-ui", "sans-serif"],
