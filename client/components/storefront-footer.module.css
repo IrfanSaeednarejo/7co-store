@@ -15,11 +15,30 @@
   --ui-muted: #6b6e75;
   --ui-surface: var(--footer-surface);
   --ui-primary: var(--footer-text);
+  position: relative;
+  isolation: isolate;
   color-scheme: dark;
   background: var(--footer-surface);
   color: var(--footer-text);
   font-family: FooterInter, sans-serif;
   border-top: 1px solid var(--footer-divider);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .footer::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0;
+    background-color: #262626;
+    background-image: radial-gradient(circle, rgba(52, 213, 154, .55) 1.2px, transparent 1.6px), radial-gradient(circle, rgba(168, 232, 204, .28) 1px, transparent 1.4px);
+    background-size: 12px 12px, 20px 20px;
+    background-position: 0 0, 5px 5px;
+    mask-image: radial-gradient(350px circle at var(--spotlight-x, 0px) var(--spotlight-y, 0px), white, transparent 80%);
+    transition: opacity 300ms ease;
+  }
+  .footer:hover::before { opacity: 1; }
 }
 .footer :focus-visible { outline: 2px solid var(--footer-accent); outline-offset: 3px; }
 .inner { width: min(100% - 2rem, 970px); margin: 0 auto; }

@@ -292,3 +292,8 @@ Each implementation slice follows its spec, tests, desktop/mobile screenshots, I
 
 - At the owner's request, expanded the footer to include an original newsletter introduction, an unavailable newsletter form, clearly marked example address, hours and contact details, and social and policy placeholders. Existing navigation and appearance controls remain available. Sample contact information requires replacement before launch; social and legal destinations and newsletter registration remain unavailable.
 - Lint and typecheck passed; the final production build passed. Chrome checks at 1440, 768 and 375 px in light and dark modes confirmed the dark footer and select, existing links, disabled newsletter, no horizontal overflow or page errors. Refreshed full-page screenshots are in `docs/ui/screenshots/footer-redesign/`. Screen-reader and physical-device testing remain open.
+
+## Footer spotlight background
+
+- Added a pointer-following, 350 px masked dot spotlight confined to the footer. The effect uses the existing green palette and is disabled for reduced motion and non-hover devices; footer content and layout are unchanged. This is a lightweight CSS adaptation, not the source WebGL dot animation.
+- Root lint, typecheck and production build passed. Local Chrome checked the effect in light and dark settings, pointer tracking, reduced-motion fallback, existing navigation and absence of page errors. Visual review used a temporary screenshot.

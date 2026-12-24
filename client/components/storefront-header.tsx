@@ -423,7 +423,15 @@ export function StorefrontFooter() {
   const pathname = usePathname();
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
   return (
-    <footer className={footerStyles.footer}>
+    <footer
+      className={footerStyles.footer}
+      onPointerMove={(event) => {
+        if (event.pointerType === "touch") return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        event.currentTarget.style.setProperty("--spotlight-x", `${event.clientX - bounds.left}px`);
+        event.currentTarget.style.setProperty("--spotlight-y", `${event.clientY - bounds.top}px`);
+      }}
+    >
       <div className={footerStyles.inner}>
         <section className={footerStyles.intro} aria-labelledby="footer-newsletter-heading">
           <div className={footerStyles.introCopy}>
