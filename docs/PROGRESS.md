@@ -1,5 +1,9 @@
 # Progress
 
+- Homepage-only error boundary slice approved by the user. Final route, verification and release limitations are consolidated in `docs/ui/redesign-report.md`; no deployment or commit was performed in this review.
+
+- Homepage-only runtime error boundary implemented after proposal approval. A temporary synthetic failure verified safe recovery and keyboard retry at seven widths; the probe was removed. Homepage synthetic checks, full isolated end-to-end regression, lint, standard build and diff check passed. Root-layout error handling and other documented release gaps remain; see `docs/ui/home-error-boundary.md`. No deployment or commit.
+
 - Completed fresh isolated database and end-to-end regression; recorded admin source/login visual comparison. Prepared `docs/ui/home-error-boundary.md` for the remaining homepage-only unexpected-error gap; application code is unchanged for that proposal pending slice review.
 
 - Admin isolation follow-up: pre-redesign source comparison found no changes in admin routes/components, global CSS, root layout or Tailwind; shared header/cart changes remain storefront-scoped. Saved and fresh 1440px admin login captures were visually compared; the isolated browser suite exercised staff workflows. Authenticated admin screen-by-screen visual comparison remains open.

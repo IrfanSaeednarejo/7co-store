@@ -1,6 +1,6 @@
 # Homepage art-direction refinement proposal
 
-Status: implemented locally after proposal approval; awaiting slice review. This is a revision to the approved homepage slice, not a claim that the redesign is complete. Retain the approved black/dark storefront palette, Inter, existing routes and live catalog contracts.
+Status: implemented locally and slice approved; remaining verification is recorded below. This is a revision to the approved homepage slice, not a claim that the redesign is complete. Retain the approved black/dark storefront palette, Inter, existing routes and live catalog contracts.
 
 ## Problem
 

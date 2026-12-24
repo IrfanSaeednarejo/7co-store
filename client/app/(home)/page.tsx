@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CatalogOptionsResponseSchema, CatalogResponseSchema } from "@sevenco/shared";
-import { ProductCard } from "../components/ui/product-card";
-import { StorefrontImage } from "../components/ui/storefront-image";
-import { Availability, Container, Price, StatusPanel } from "../components/ui/primitives";
-import { RefreshButton } from "../components/ui/refresh-button";
-import { fetchCatalog } from "../lib/catalog-data";
-import styles from "./home.module.css";
-import { HeroImage } from "./hero-image";
+import { ProductCard } from "../../components/ui/product-card";
+import { StorefrontImage } from "../../components/ui/storefront-image";
+import { Availability, Container, Price, StatusPanel } from "../../components/ui/primitives";
+import { RefreshButton } from "../../components/ui/refresh-button";
+import { fetchCatalog } from "../../lib/catalog-data";
+import styles from "../home.module.css";
+import { HeroImage } from "../hero-image";
 
 const description = "Explore watches at Sevenco Store. Browse available models, compare specifications, and request an order in PKR.";
 export const metadata: Metadata = {

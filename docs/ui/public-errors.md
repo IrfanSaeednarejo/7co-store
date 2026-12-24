@@ -20,3 +20,8 @@ Test recovery presentation and retry with an isolated test-only injected failure
 Implemented segment-level public error boundaries for catalog, products, cart, checkout, order confirmation, tracking, comparison and the public catch-all, sharing a storefront-only recovery component. No root/global or admin error boundary was added. Lint and production build passed. A production-mode browser test injected a malformed synthetic comparison response, verified the safe message without the injected value, checked seven widths, keyboard retry and successful recovery, and confirmed admin login did not display the public error. The mobile capture was inspected.
 
 The injected runtime failure exercised only the comparison boundary; the other segment boundaries were compiled but not independently triggered. Homepage/root-layout errors remain outside this slice. Full keyboard and assistive-technology testing, automated accessibility, performance and a before/after admin visual comparison remain open. No orders, deployment or commit.
+
+
+## Homepage follow-up
+
+A separate approved homepage route-group boundary was added and verified with a temporary synthetic client failure. Root-layout errors remain outside these public-only boundaries. See `home-error-boundary.md`.

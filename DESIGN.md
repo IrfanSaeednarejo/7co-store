@@ -1,6 +1,6 @@
-# Phase 10 design system — proposed
+# Phase 10 storefront design system
 
-Status: Phase 10 direction approved; the listed storefront slices are implemented locally and undergoing refinement and regression review. The homepage refinement is implemented locally and awaits slice review; the independent finish verdict covered only its loading reservation. See `docs/ui/homepage-refinement.md`. These tokens apply to the customer storefront only. Admin screens must retain their current appearance. Existing routes, data contracts, and order flow remain authoritative. See [the UI audit](docs/ui/audit.md) and [navbar evidence](docs/ui/navbar.md).
+Status: Phase 10 direction approved; the listed storefront slices are implemented locally and undergoing refinement and regression review. The homepage refinement is implemented locally and approved; the independent finish verdict covered only its loading reservation. See `docs/ui/homepage-refinement.md`. These tokens apply to the customer storefront only. Admin screens must retain their current appearance. Existing routes, data contracts, and order flow remain authoritative. See [the UI audit](docs/ui/audit.md) and [navbar evidence](docs/ui/navbar.md).
 
 ## Direction and source
 

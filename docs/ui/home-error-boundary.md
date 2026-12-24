@@ -1,6 +1,6 @@
 # Homepage runtime-error isolation proposal
 
-Status: proposed for slice review. Scope: unexpected homepage page-render errors only. The existing root layout and all admin handling stay unchanged.
+Status: implemented locally and slice approved; remaining verification is recorded below. Scope: unexpected homepage page-render errors only. The existing root layout and all admin handling stay unchanged.
 
 ## Problem and proposed change
 
@@ -11,3 +11,12 @@ This protects against errors within the homepage segment, not errors thrown by t
 ## Validation
 
 Use a temporary synthetic failure injected only in an isolated test build, then restore the production source. Confirm homepage recovery and retry, `/` metadata and catalog links, seven representative widths, reduced motion, real HTTP 404 behavior on existing routes, and that admin routes do not render the storefront boundary. Run lint, build and relevant local regression. Do not connect to production data, perform real orders, deploy or commit. Document limits, especially root-layout failures and authenticated admin visual coverage.
+
+
+## Implementation and verification
+
+The homepage page now resides in `client/app/(home)/page.tsx` with a group-local error boundary. The public `/` URL, homepage CSS/image components, metadata, root layout and admin files remain unchanged. Expected catalog error handling is unchanged. Root-layout failures remain outside this boundary.
+
+Lint, production build and `git diff --check` passed. The existing synthetic homepage suite passed its seven widths and state/axe checks. A temporary client probe was included only in a local test build and removed from source immediately afterwards. Its synthetic failure showed the safe error state at seven widths, exposed no test error text, and recovered through keyboard retry; homepage title and canonical URL, public 404 and admin login isolation were checked. The complete isolated end-to-end suite then passed desktop and mobile storefront, checkout, contention, staff and shipment workflows. Temporary databases and synthetic records were used; no real order was submitted. The normal build was restored.
+
+The probe tests a client-rendered homepage error, not every possible server, root-layout or network failure. Authenticated admin screen-by-screen visual comparison, real image delivery, full screen-reader checks and field performance remain open. No deployment or commit.
