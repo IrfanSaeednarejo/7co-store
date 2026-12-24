@@ -108,3 +108,11 @@
 - Two independent critics were used. Round 3 was not independently scored; the requested 9/10 bar is not verified. Live catalog, screen-reader, physical touch and production performance were not tested.
 - Final production build, lint, sequential typecheck and git diff --check passed. Database integration suites were not run because isolated MongoDB is unavailable.
 - Owner approved the story section for the slice gate.
+
+# Fictional sample-review prototype
+## Round 1
+- Added a static, explicitly fictional watch-photo carousel after the story. Hover reveals the sample on pointer devices; activation works with keyboard or touch. Images come from the supplied photo fixtures; no ratings or review API were added.
+- The first capture revealed a global button rule masking the photographs and reducing contrast. Scoped overrides corrected it; a follow-up increased the desktop card width so arrow navigation has content to scroll, and added dark text backplates.
+- Production build, lint, typecheck and git diff --check passed. Isolated browser checks passed at 1440, 768, 375 and 320 px for labels, photo loading, hover, keyboard activation, arrows, focus, reduced motion and overflow. Mobile axe reported zero violations, with color contrast and label-content-name-mismatch incomplete.
+- Captures: cook/stills/sample-reviews-r01. Visual review found the row and labels legible at desktop and mobile; the partially visible next card indicates overflow. No independent score or motion timing was measured; the 9/10 bar is unverified. Physical touch, screen reader, live catalog, production performance and full database integration were not tested.
+- Owner approved the implemented slice.

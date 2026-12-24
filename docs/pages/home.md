@@ -50,3 +50,6 @@ The existing selected-watches row is restyled with larger portrait media areas, 
 
 ## Story section redesign slice (approved)
 The home editorial section presents the owner-supplied photo with approved Sevenco copy and the existing catalog link. Its image uses responsive lazy loading with a reserved frame; mobile places the image before the copy. The image description does not identify the people or claim a company history. If the image fails, its alternative text and the catalog link remain available.
+
+## Fictional sample-review prototype (approved)
+After the story, a static, prominently labeled fictional sample demonstrates the review layout with supplied watch photographs and invented names and copy. It contains no ratings or customer claims and does not fetch or submit review data. A horizontal row has previous and next controls; cards reveal their sample on hover or activation by keyboard or touch. The name and fictional label remain visible. Reduced motion removes the width transition and smooth scrolling. Images are decorative, lazy loaded, and contained in reserved frames; their failure does not prevent reading the sample. Check arrow controls, card activation, focus, narrow viewports, labeling, contrast, missing images, and reduced motion. Genuine reviews and submissions remain deferred.

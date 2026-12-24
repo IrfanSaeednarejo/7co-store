@@ -330,3 +330,6 @@ Each implementation slice follows its spec, tests, desktop/mobile screenshots, I
 
 - Installed the requested Leonxlnx/cook skill locally at `.agents/skills/cook`. The requested `npx skills add` workflow could not clone the repository because Git was not on PATH, so the skill-installer direct-download fallback was used. Node is available; FFmpeg was not found on PATH, which limits Cook's supplied side-by-side image script until configured.
 - No storefront design or application code was changed. The proposed design work remains subject to owner approval and the project's slice gates.
+# Home sample-review prototype
+
+- Owner approved the visibly fictional static sample-review section. No real review data or backend changes are included. Build, lint, typecheck and isolated browser checks passed; mobile axe reported zero violations with two incomplete checks. Screen-reader, physical touch and production performance remain untested.

@@ -11,6 +11,7 @@ import { fetchCatalog } from "../../lib/catalog-data";
 import styles from "../home.module.css";
 import { HeroVideo } from "../hero-video";
 import { SelectedWatchesRow } from "../selected-watches";
+import { SampleReviews } from "../sample-reviews";
 
 const description = "Explore watches at Sevenco Store. Browse available models, explore specifications, and request an order in PKR.";
 export const metadata: Metadata = {
@@ -86,6 +87,7 @@ export default function HomePage() {
         </div>
       </div>
     </Container></section>
+    <SampleReviews />
   </main>;
 }
 
