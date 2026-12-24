@@ -89,3 +89,21 @@
 - Captures: cook/stills/selected-refresh-r05; comparisons: cook/compare/selected-refresh-r05. User watch photos were used only as isolated fixtures with synthetic names and prices.
 - Two independent critics were used. Round 5 was not independently scored; the requested 9/10 bar is not verified within the five-round cap. Live catalog, screen-reader, physical touch and production performance were not tested.
 - Final production build, lint, sequential typecheck and git diff --check passed. Database integration suites were not run; isolated MongoDB was unavailable.
+
+# Home story section
+## Round 1
+- Replaced the existing editorial block with the supplied photo, approved original copy and the existing catalog destination.
+- Isolated tests passed at 1440, 768, 375 and 320 px for lazy-loaded image, alternative text, keyboard focus, reduced motion, dark theme, broken-image behavior, overflow and page errors. Mobile axe: zero violations and zero incomplete checks.
+- Independent still critique: layout 8.5/10, typography 8/10, spacing 8.5/10, responsiveness 8.5/10; motion not observable. The critic identified image sharpness as the main weakness.
+## Round 2
+- Increased the optimized source to 2400 x 1350 and corrected responsive sizes for the square crop. Browser tests confirm the requested image width covers the crop at the tested sizes.
+- Repeated image, link, focus, reduced-motion, dark-theme, failed-image and overflow checks passed at four widths; mobile axe reported zero violations and zero incomplete checks.
+- Captures: cook/stills/story-r02; comparisons: cook/compare/story-r02. The people in the supplied photo are not identified in the copy.
+
+- Independent still critique: layout 8.5/10, typography 8/10, spacing 8.5/10, responsiveness 9/10; motion not observable. The critic confirmed image sharpness and identified typography and spacing differences.
+## Round 3
+- Adjusted heading scale, case and tracking, narrowed the copy column, and widened the desktop gap while preserving the approved copy.
+- Repeated image, responsive sizing, lazy-loading, link, focus, reduced-motion, dark-theme, failed-image and overflow checks passed at 1440, 768, 375 and 320 px. Mobile axe: zero violations and zero incomplete checks.
+- Captures: cook/stills/story-r03; comparisons: cook/compare/story-r03. The reference uses longer copy, while Sevenco's shorter approved copy remains unchanged.
+- Two independent critics were used. Round 3 was not independently scored; the requested 9/10 bar is not verified. Live catalog, screen-reader, physical touch and production performance were not tested.
+- Final production build, lint, sequential typecheck and git diff --check passed. Database integration suites were not run because isolated MongoDB is unavailable.
