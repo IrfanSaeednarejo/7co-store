@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition, type FormEvent } from "react";
@@ -14,6 +13,7 @@ import { Button, Price, StatusPanel } from "../../components/ui/primitives";
 import { TextField } from "../../components/ui/text-field";
 import { Dialog } from "../../components/ui/dialog";
 import { ProductCard } from "../../components/ui/product-card";
+import { StorefrontImage } from "../../components/ui/storefront-image";
 import { catalogHref, rupees, toPaisa } from "./query";
 import styles from "./catalog.module.css";
 
@@ -293,7 +293,7 @@ export function CatalogView({
                       available={product.available}
                       media={
                         image ? (
-                          <Image
+                          <StorefrontImage
                             src={image.secureUrl}
                             alt={image.alt}
                             width={image.width}

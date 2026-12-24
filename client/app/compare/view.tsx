@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { ProductDetailResponse } from "@sevenco/shared";
 import { Price, StatusPanel } from "../../components/ui/primitives";
+import { StorefrontImage } from "../../components/ui/storefront-image";
 import { readComparison, setComparison, subscribeComparison } from "../../lib/comparison";
 import styles from "./compare.module.css";
 
@@ -47,7 +47,7 @@ export function ComparisonView() {
         <table className="w-full min-w-[620px] border-collapse text-left text-sm">
           <caption className="sr-only">Current product information for selected watches</caption>
           <thead><tr><th scope="col" className="w-40 bg-raised p-3">Detail</th>{entries.map((entry) => <th scope="col" key={entry.slug} className="min-w-48 border-l border-interactive p-3 align-top">
-            {entry.state === "ready" && entry.product.images[0] ? <Image src={entry.product.images[0].secureUrl} alt={entry.product.images[0].alt} width={160} height={160} className="mb-2 h-32 w-full object-contain" /> : <div className="mb-2 grid h-32 place-items-center bg-raised text-secondary">Image unavailable</div>}
+            {entry.state === "ready" && entry.product.images[0] ? <StorefrontImage src={entry.product.images[0].secureUrl} sizes="160px" fallbackClassName="mb-2 grid h-32 place-items-center bg-raised text-secondary" alt={entry.product.images[0].alt} width={160} height={160} className="mb-2 h-32 w-full object-contain" /> : <div className="mb-2 grid h-32 place-items-center bg-raised text-secondary">Image unavailable</div>}
             <span className="block font-semibold">{entry.state === "ready" ? entry.product.name : entry.slug}</span>
             <span className="block text-secondary">{entry.state === "missing" ? "No longer published" : "Current catalog details"}</span>
             <Link href={`/products/${entry.slug}`} className={link}>View details</Link>

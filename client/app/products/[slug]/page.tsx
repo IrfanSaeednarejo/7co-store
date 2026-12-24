@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProduct } from "../../../lib/product-data";
@@ -11,6 +10,7 @@ import {
   StatusPanel,
 } from "../../../components/ui/primitives";
 import { ProductCard } from "../../../components/ui/product-card";
+import { StorefrontImage } from "../../../components/ui/storefront-image";
 import { Gallery } from "./gallery";
 import { WatchViewer } from "./watch-viewer";
 import { Purchase } from "./purchase";
@@ -192,7 +192,7 @@ export default async function ProductPage({ params }: Props) {
                   available={watch.available}
                   media={
                     image ? (
-                      <Image
+                      <StorefrontImage
                         src={image.secureUrl}
                         alt={image.alt}
                         width={image.width}
