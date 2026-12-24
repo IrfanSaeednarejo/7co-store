@@ -30,3 +30,9 @@ Public error routes and any additional supporting content are separate slices; d
 Implemented locally using the existing destinations and storefront-only footer component. Lint and production build passed. Browser checks covered seven widths without page-level overflow, all five link destinations and minimum 44px link heights, keyboard focus and navigation to catalog, and absence of the footer on admin login. Mobile and desktop footer screenshots were visually inspected.
 
 The check verifies admin footer exclusion but is not a complete before/after admin visual comparison. Automated accessibility, screen-reader, performance, and live catalog checks remain open. No deployment or commit.
+
+## Reference adaptation approved 2026-12-24
+
+The owner approved a three-band adaptation using the current public navigation and appearance control. The footer stays dark regardless of the chosen site theme. No verified store contacts, social profiles, supported payment methods, dedicated policy pages, cookie control or newsletter endpoint are available; omit those items and do not simulate subscription success. The approved implementation is necessarily sparser than the reference. The footer retains local Inter, responsive desktop/tablet/mobile layout, visible focus and reduced-motion support.
+
+Local lint, typecheck and build passed. Chrome checked all existing footer destinations, minimum link heights, dark footer and select in both themes, no page overflow or runtime errors, focus, reduced motion and admin exclusion. Full-page screenshots at 1440, 768 and 375 px in both themes are stored in `docs/ui/screenshots/footer-redesign/`. Screen-reader and physical-device testing remain open.

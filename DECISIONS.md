@@ -121,3 +121,7 @@ Phase 10 navbar spec is approved: retain Sevenco Store; show eligible categories
 ## Appearance decision (2026-12-24)
 
 The user confirmed light and dark modes apply to both the storefront and Admin Portal. The initial appearance follows the device setting; an explicit visitor choice should persist. This supersedes the earlier admin visual-exclusion restriction only for theme functionality.
+
+## Footer reference redesign (2026-12-24)
+
+The owner approved a footer-only adaptation of the supplied reference. Keep the existing public navigation and appearance control; use footer-scoped dark colors in both site themes. Omit unverified contacts, social links, payment methods, policies, cookie controls and the newsletter form until their information and functionality are approved and available. No newsletter endpoint or privacy route is included in this slice.
