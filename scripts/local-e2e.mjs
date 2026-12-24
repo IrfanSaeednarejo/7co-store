@@ -434,7 +434,8 @@ try {
     page.setDefaultTimeout(11000);
     await page.goto(web);
     await page.getByRole("link", { name: "Browse watches", exact: true }).click();
-    const search = page.getByLabel("Search watches", { exact: true });
+    await page.waitForURL((url) => url.pathname === "/catalog");
+    const search = page.getByRole("searchbox", { name: "Search watches", exact: true });
     await search.fill("Meridian");
     await page.getByRole("button", { name: "Search", exact: true }).click();
     await page.getByRole("link", { name: /Meridian Review Watch/ }).click();
