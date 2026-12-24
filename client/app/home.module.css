@@ -320,3 +320,54 @@ a:hover > .arrow { transform: translateX(4px); }
 @media (max-width: 900px) { .categories .categoryList li { flex-basis: calc((100% - 1px) / 2); } }
 @media (max-width: 399px) { .categories .categoryList li { flex-basis: 100%; } .categories .categoryList a { min-height: 7rem; } }
 @media (prefers-reduced-motion: reduce) { .categories .categoryList a:hover .arrow { transform: none; } }
+
+/* Selected-watch presentation, adapted from the approved reference. */
+.featured .carouselProducts { gap: clamp(1rem, 1.8vw, 1.5rem); }
+.featured .carouselProducts > li {
+  flex: 0 0 31%;
+  padding: 0;
+  border: 0;
+}
+.featured .carouselProducts :global(article > a > div:first-child) { aspect-ratio: 3 / 4; }
+.featured .carouselProducts :global(h3) { font-size: 1rem; font-weight: 600; }
+.featured .productImage { object-fit: cover; padding: 0; }
+.featured .landscapeProduct { object-fit: contain; padding: .5rem; }
+.cardAction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  min-height: 44px;
+  margin-top: 1.25rem;
+  padding: .5rem 1rem;
+  border: 1px solid var(--selected-muted);
+  color: var(--selected-ink);
+  font-size: .8125rem;
+  font-weight: 600;
+}
+.carouselProducts :global(a:hover) .cardAction { border-color: var(--selected-focus); color: var(--selected-focus); }
+@media (max-width: 1023px) { .featured .carouselProducts > li { flex-basis: 46%; } }
+@media (max-width: 600px) { .featured .carouselProducts > li { flex-basis: 84%; } }
+@media (prefers-reduced-motion: reduce) { .featured .products a:hover .productImage { transform: none; } }
+
+/* Align the carousel controls with its heading on larger screens. */
+.featured .sectionHeader { margin-bottom: clamp(2.5rem, 4vw, 3.5rem); }
+.featured .sectionHeader h2 { font-size: clamp(1.75rem, 2.4vw, 2.25rem); font-weight: 500; }
+@media (min-width: 768px) {
+  .featured > div { position: relative; }
+  .featured .carouselControls { position: absolute; top: 0; right: 1.5rem; margin: 0; }
+}
+@media (min-width: 1024px) { .featured .carouselControls { right: 2.5rem; } }
+
+.featured .sectionHeader h2 {
+  font-size: clamp(1.5rem, 2vw, 1.9rem);
+  font-weight: 600;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.featured .carouselProducts :global(h3) { letter-spacing: .025em; text-transform: uppercase; }
+.featured .cardAction { font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; }
+@media (max-width: 767px) {
+  .featured .sectionHeader { margin-bottom: 1.25rem; }
+  .featured .carouselControls { margin-bottom: .5rem; }
+}

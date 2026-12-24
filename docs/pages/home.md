@@ -44,3 +44,6 @@ The existing selected catalog products appear in a horizontal row with previous/
 
 ## Category section redesign slice (review)
 Category names remain data-driven links to the existing filtered catalog. A centered introduction precedes responsive text-led choices with visible dividers. Incomplete rows expand their remaining links. The section is omitted when there are no categories; a retryable error remains when the request fails. No category imagery is assumed. Focus is visible and reduced-motion mode removes arrow travel.
+
+## Selected-watches reference refresh (review)
+The existing selected-watches row is restyled with larger portrait media areas, product actions inside existing links, and responsive carousel navigation. Product name, PKR price and availability remain visible. Landscape images are contained so watches are not cut off; portrait images fill the frame. The heading remains Selected watches because no bestseller ranking is available.

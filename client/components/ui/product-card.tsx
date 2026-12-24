@@ -9,12 +9,14 @@ export function ProductCard({
   paisa,
   available,
   media,
+  action,
 }: {
   name: string;
   href: string;
   paisa: number;
   available: boolean;
   media?: ReactNode;
+  action?: ReactNode;
 }) {
   return (
     <article className="min-w-0">
@@ -32,6 +34,7 @@ export function ProductCard({
         <p className="mt-1 text-sm">
           <Availability available={available} />
         </p>
+        {action}
       </Link>
     </article>
   );

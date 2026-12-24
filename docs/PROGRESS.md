@@ -1,5 +1,7 @@
 # Progress
 
+- Selected-watches reference refresh implemented for review: larger portrait cards and visible product actions preserve existing catalog data and carousel behavior. Synthetic browser checks and visual limitations are recorded in cook/ROUNDS.md; approval and commit remain pending.
+
 - Home category section redesigned for review as responsive text-led catalog links, preserving empty and retryable error behavior. Isolated checks and visual limitations are recorded in cook/ROUNDS.md; user review and commit remain pending.
 
 - Home selected-watches redesign implemented for review. The existing catalog data appears in a keyboard-scrollable row with previous/next controls; isolated visual and state checks are recorded in cook/ROUNDS.md. User review and commit remain pending.

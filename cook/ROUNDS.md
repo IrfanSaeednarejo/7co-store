@@ -66,3 +66,26 @@
 - User-approved text-led treatment omits the reference's collection images because no category imagery is available.
 - Independent scores for layout, typography, spacing, motion and responsiveness were not measured; the requested 9/10 bar is unverified. No live catalog, physical-device or screen-reader review was run.
 - Final lint, production build, sequential typecheck and git diff --check passed. An initial concurrent typecheck failed while Next.js regenerated its types; it passed after the build. Database integration suites were not run because isolated MongoDB is unavailable.
+
+# Selected-watches reference refresh
+## Round 1
+- Enlarged portrait card frames and added a visible View watch action inside each existing product link.
+- Isolated tests passed for next/previous, keyboard scrolling, links, availability, data states, reduced motion and overflow. Captures showed excessive letterboxing and a sticky-header capture artifact.
+## Round 2
+- Tried filling portrait frames and corrected the capture setup. Visual review showed that landscape watch photos were cropped too aggressively.
+## Round 3
+- Kept landscape photos fully visible while allowing portrait photos to fill the frame. Repeated isolated browser tests passed at 1440, 768, 375 and 320 px.
+- Mobile axe: zero reported violations; color contrast incomplete. Captures use user-supplied watch photos and synthetic names and prices.
+- Captures: cook/stills/selected-refresh-r03; comparisons: cook/compare/selected-refresh-r03.
+- Actual product imagery, live catalog, screen-reader and physical touch testing remain unverified.
+
+- Independent still critique of round 3: layout 6/10, typography 5/10, spacing 5/10, responsiveness 7/10; motion not observable.
+## Round 4
+- Reduced the heading size and aligned desktop arrow controls with it. Repeated browser checks passed.
+- Independent still critique: layout 8/10, typography 7/10, spacing 7/10, responsiveness 8/10; motion not observable. Critic noted landscape letterboxing and mobile whitespace.
+## Round 5
+- Refined heading and action typography and reduced mobile whitespace; landscape image containment remains intentional to avoid cropping watches.
+- Browser checks passed at 1440, 768, 375 and 320 px, including next/previous, keyboard scrolling, availability, links, empty/error/missing-image states, reduced motion and image framing. Mobile axe: zero violations, color contrast incomplete.
+- Captures: cook/stills/selected-refresh-r05; comparisons: cook/compare/selected-refresh-r05. User watch photos were used only as isolated fixtures with synthetic names and prices.
+- Two independent critics were used. Round 5 was not independently scored; the requested 9/10 bar is not verified within the five-round cap. Live catalog, screen-reader, physical touch and production performance were not tested.
+- Final production build, lint, sequential typecheck and git diff --check passed. Database integration suites were not run; isolated MongoDB was unavailable.

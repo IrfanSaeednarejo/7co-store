@@ -43,8 +43,9 @@ async function SelectedWatches({ products }: { products: Promise<Product[] | nul
   if (!remaining.length) return <p className={styles.muted}>Browse the catalog for current availability.</p>;
   return <SelectedWatchesRow><ul className={`${styles.products} ${styles.carouselProducts}`}>{remaining.map(({ name, slug, image, pricePaisa, available }) => <li key={slug}>
     <ProductCard name={name} href={`/products/${slug}`} paisa={pricePaisa} available={available} media={image ?
-      <StorefrontImage src={image.secureUrl} alt={image.alt} width={image.width} height={image.height} sizes="(max-width: 380px) 78vw, (max-width: 767px) 50vw, (max-width: 1023px) 34vw, 25vw" className={styles.productImage} /> :
-      <span className={styles.imageMissing}>Image unavailable</span>} />
+      <StorefrontImage src={image.secureUrl} alt={image.alt} width={image.width} height={image.height} sizes="(max-width: 600px) 84vw, (max-width: 1023px) 47vw, 32vw" className={`${styles.productImage} ${image.width > image.height ? styles.landscapeProduct : ""}`} /> :
+      <span className={styles.imageMissing}>Image unavailable</span>}
+      action={<span className={styles.cardAction}>View watch <Arrow /></span>} />
   </li>)}</ul></SelectedWatchesRow>;
 }
 async function Categories() {

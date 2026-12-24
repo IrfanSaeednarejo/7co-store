@@ -108,6 +108,7 @@
 Phase 10 navbar spec is approved: retain Sevenco Store; show eligible categories and brands using existing catalog endpoints; keep desktop Compare/Track order, move them into the mobile menu; expand search with no autocomplete/new API; sticky opaque header; mobile panel below the header with persistent search/cart access. Theme changes apply only to the storefront; admin appearance is preserved.
 
 ## Deferred
+- Owner requested a later, visibly labeled sample-review presentation. Customer accounts, customer review submission and video uploads remain future work subject to separate scope and backend approval.
 - Phase 10 customer reviews are excluded. A curated collection from existing product data replaces the earlier exclusive-offers idea; no discount claims are authorized.
 - Consider payments, customer accounts, reviews, or wishlists only after the current scope is approved and delivered.
 - Split shipments, partial dispatch, automatic courier integrations, automated messaging, refund processing, and customer account based reference recovery.
