@@ -1,5 +1,7 @@
 # Progress
 
+- Home category section redesigned for review as responsive text-led catalog links, preserving empty and retryable error behavior. Isolated checks and visual limitations are recorded in cook/ROUNDS.md; user review and commit remain pending.
+
 - Home selected-watches redesign implemented for review. The existing catalog data appears in a keyboard-scrollable row with previous/next controls; isolated visual and state checks are recorded in cook/ROUNDS.md. User review and commit remain pending.
 
 - Home hero redesign slice uses the supplied Sevenco video and extracted poster, with muted playback, pause control and reduced-motion fallback. Isolated browser checks passed; visual scoring, real-media contrast and final review remain outstanding. See cook/ROUNDS.md.

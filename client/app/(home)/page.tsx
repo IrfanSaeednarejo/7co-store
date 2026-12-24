@@ -50,11 +50,11 @@ async function SelectedWatches({ products }: { products: Promise<Product[] | nul
 async function Categories() {
   const options = await fetchCatalog("categories").then(CatalogOptionsResponseSchema.parse).catch(() => null);
   if (options && !options.data.length) return null;
-  return <section aria-labelledby="collections-heading" className={styles.categories}>
+  return <section aria-labelledby="collections-heading" className={styles.categories}><Container>
     <div className={styles.sectionIntro}><h2 id="collections-heading">Browse by category</h2><p>Find your way through the collection.</p></div>
     {!options ? <StatusPanel title="Categories couldn’t load" error><RefreshButton /></StatusPanel> :
       <ul className={styles.categoryList}>{options.data.map(({ name, slug }) => <li key={slug}><Link href={`/catalog?category=${encodeURIComponent(slug)}`}><span>{name}</span><Arrow /></Link></li>)}</ul>}
-  </section>;
+  </Container></section>;
 }
 export default function HomePage() {
   const products = fetchCatalog("products?sort=featured&pageSize=6").then(CatalogResponseSchema.parse).then(({ data }) => data).catch(() => null);
@@ -70,8 +70,8 @@ export default function HomePage() {
     <section aria-labelledby="featured-heading" className={styles.featured}><Container>
       <div className={styles.sectionHeader}><h2 id="featured-heading">Selected watches</h2><Link href="/catalog" className={styles.textLink}>View all watches <Arrow /></Link></div>
       <Suspense fallback={<div aria-busy="true"><p role="status" className={styles.muted}>Loading selected watches…</p><div aria-hidden="true" className={styles.products}>{[1, 2, 3].map(id => <div key={id} className={styles.skeleton} />)}</div></div>}><SelectedWatches products={products} /></Suspense>
-    </Container></section><Container><Suspense fallback={<div className={styles.categoryLoading} role="status">Loading categories…</div>}><Categories /></Suspense>
-    <section className={styles.editorial} aria-labelledby="editorial-heading"><h2 id="editorial-heading">Take a closer look.</h2><div><p>Explore product photos, watch specifications and prices before you send an order request.</p><Link href="/catalog" className={styles.textLink}>Explore watches <Arrow /></Link></div></section></Container>
+    </Container></section><Suspense fallback={<div className={styles.categoryLoading} role="status">Loading categories…</div>}><Categories /></Suspense>
+    <Container><section className={styles.editorial} aria-labelledby="editorial-heading"><h2 id="editorial-heading">Take a closer look.</h2><div><p>Explore product photos, watch specifications and prices before you send an order request.</p><Link href="/catalog" className={styles.textLink}>Explore watches <Arrow /></Link></div></section></Container>
   </main>;
 }
 

@@ -41,3 +41,6 @@ The approved hero uses the supplied Sevenco video in a full-width layout with lo
 
 ## Selected-watches redesign slice (review)
 The existing selected catalog products appear in a horizontal row with previous/next buttons and a keyboard-focusable scrolling region. The product name, PKR price, availability, image or missing-image state, and product destination remain data-driven. The existing loading, single-product, empty and error messages remain. At narrow widths the row scrolls horizontally; reduced-motion mode disables smooth scrolling. Category links remain a separate section.
+
+## Category section redesign slice (review)
+Category names remain data-driven links to the existing filtered catalog. A centered introduction precedes responsive text-led choices with visible dividers. Incomplete rows expand their remaining links. The section is omitted when there are no categories; a retryable error remains when the request fails. No category imagery is assumed. Focus is visible and reduced-motion mode removes arrow travel.

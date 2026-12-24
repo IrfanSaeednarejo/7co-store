@@ -54,3 +54,15 @@
 - Captures: cook/stills/selected-r02; comparisons: cook/compare/selected-r02. Names and prices are synthetic; card imagery is a repeated frame from the user's hero video, used only by the isolated test fixture.
 - Independent scores for layout, typography, spacing, motion and responsiveness were not measured; the 9/10 bar is unverified. No live catalog, physical-device or screen-reader review was run.
 - Final lint, typecheck, production build and git diff --check passed. Database integration suites were not run: no isolated MongoDB executable was configured or found on PATH.
+
+# Home category section
+## Round 1
+- Added a centered introduction and text-led category links with dividers and scoped colors. Existing loading, empty and retryable error behavior remains.
+- Browser tests passed at 1440, 768, 375 and 320 px for links, keyboard focus, reduced motion, retry, long names, empty/error states and overflow.
+- Mobile axe: zero reported violations and zero incomplete checks. Visual review found an awkward blank area in incomplete rows.
+## Round 2
+- Adjusted responsive wrapping so links fill incomplete rows; repeated the browser and axe checks successfully.
+- Captures: cook/stills/categories-r02; comparisons: cook/compare/categories-r02. Category names in screenshots are synthetic fixtures.
+- User-approved text-led treatment omits the reference's collection images because no category imagery is available.
+- Independent scores for layout, typography, spacing, motion and responsiveness were not measured; the requested 9/10 bar is unverified. No live catalog, physical-device or screen-reader review was run.
+- Final lint, production build, sequential typecheck and git diff --check passed. An initial concurrent typecheck failed while Next.js regenerated its types; it passed after the build. Database integration suites were not run because isolated MongoDB is unavailable.
