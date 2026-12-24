@@ -1,5 +1,7 @@
 # Progress
 
+- Light/dark appearance implemented for storefront and Admin Portal, with device preference by default; local verification is recorded below. See `docs/pages/theme.md`.
+
 - Homepage-only error boundary slice approved by the user. Final route, verification and release limitations are consolidated in `docs/ui/redesign-report.md`; no deployment or commit was performed in this review.
 
 - Homepage-only runtime error boundary implemented after proposal approval. A temporary synthetic failure verified safe recovery and keyboard retry at seven widths; the probe was removed. Homepage synthetic checks, full isolated end-to-end regression, lint, standard build and diff check passed. Root-layout error handling and other documented release gaps remain; see `docs/ui/home-error-boundary.md`. No deployment or commit.
@@ -272,3 +274,10 @@ Each implementation slice follows its spec, tests, desktop/mobile screenshots, I
 
 
 
+
+## Light and dark appearance
+
+- Implemented device-following, Light and Dark appearance across the storefront and Admin Portal, with local persistence, cross-tab updates, storage failure fallback and pre-hydration initialization. Controls are in the storefront navigation/footer and admin header. No commerce or staff workflow APIs changed.
+- Client lint, typecheck and production build passed. The isolated local end-to-end suite passed anonymous checkout, reservation, staff order and shipment workflows using synthetic records.
+- Local Chrome checked 320, 390, 768 and 1440 px in both modes across home, catalog, comparison, cart, checkout, tracking and staff sign-in; no horizontal overflow was detected. At 390 px axe reported no violations on those sampled pages in either mode. Captures of home, checkout and staff sign-in at 320 and 1440 px are in `docs/ui/screenshots/`. Theme behavior tests cover device default, persistence, cross-tab changes, blocked storage, keyboard access and the no-JavaScript device fallback.
+- The theme-specific visual/axe sample does not establish WCAG compliance across authenticated staff screens, product-specific states, dynamic order receipts or real devices; these remain follow-up review items. No field performance measurements or production deployment were performed.

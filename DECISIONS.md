@@ -116,3 +116,8 @@ Phase 10 navbar spec is approved: retain Sevenco Store; show eligible categories
 - The owner confirms Vercel, Railway, MongoDB Atlas and Cloudinary are already connected and operational. Phase 9 excludes deployment, provider inspection/configuration and repeat live integration checks.
 - Reconciliation diagnostics remain authorized, read-only and bounded. No physical stock, historical reservation or movement is inferred or repaired automatically.
 - Product text-index replacement is rehearsed in isolation. Production migration, backup/restore and any live stock correction require separate evidence and authorization. Phase 10 remains the visual redesign.
+
+
+## Appearance decision (2026-12-24)
+
+The user confirmed light and dark modes apply to both the storefront and Admin Portal. The initial appearance follows the device setting; an explicit visitor choice should persist. This supersedes the earlier admin visual-exclusion restriction only for theme functionality.
