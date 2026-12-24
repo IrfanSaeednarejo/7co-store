@@ -425,20 +425,33 @@ export function StorefrontFooter() {
   return (
     <footer className={footerStyles.footer}>
       <div className={footerStyles.inner}>
-        <Link href="/" className={footerStyles.brand}>Sevenco Store</Link>
-        <nav aria-label="Footer navigation" className={footerStyles.navigation}>
-          <div className={footerStyles.group}>
-            <h2>Shop</h2>
-            <Link href="/catalog">Watches</Link>
-            <Link href="/compare">Compare</Link>
+        <div className={footerStyles.intro}>
+          <div className={footerStyles.introCopy}>
+            <h2>Sevenco Store</h2>
+            <p>Browse watches, compare your choices, and submit an order request for manual processing.</p>
           </div>
-          <div className={footerStyles.group}>
-            <h2>Orders</h2>
-            <Link href="/cart">Cart</Link>
-            <Link href="/track-order">Track order</Link>
+        </div>
+        <div className={footerStyles.information}>
+          <Link href="/" className={footerStyles.brand}>Sevenco Store</Link>
+          <nav aria-label="Footer navigation" className={footerStyles.navigation}>
+            <div className={footerStyles.group}>
+              <h2>Shop</h2>
+              <Link href="/catalog">Watches</Link>
+              <Link href="/compare">Compare</Link>
+            </div>
+            <div className={footerStyles.group}>
+              <h2>Orders</h2>
+              <Link href="/cart">Cart</Link>
+              <Link href="/track-order">Track order</Link>
+            </div>
+          </nav>
+          <div className={footerStyles.appearance}>
+            <AppearanceControl id="store-appearance" />
           </div>
-        </nav>
-        <AppearanceControl id="store-appearance" />
+        </div>
+        <div className={footerStyles.legal}>
+          <p>Copyright &copy; {new Date().getFullYear()} Sevenco Store. All rights reserved.</p>
+        </div>
       </div>
     </footer>
   );
