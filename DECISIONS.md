@@ -125,3 +125,7 @@ The user confirmed light and dark modes apply to both the storefront and Admin P
 ## Footer reference redesign (2026-12-24)
 
 The owner approved a footer-only adaptation of the supplied reference. Keep the existing public navigation and appearance control; use footer-scoped dark colors in both site themes. Omit unverified contacts, social links, payment methods, policies, cookie controls and the newsletter form until their information and functionality are approved and available. No newsletter endpoint or privacy route is included in this slice.
+
+## Footer placeholder content (2026-12-24)
+
+The owner subsequently authorized temporary sample content and creative freedom for the footer, superseding the earlier omission of sample contact information. Example address, contact details and hours must be visibly identified as examples and replaced before launch. The newsletter remains unavailable until backed by a real subscription service and privacy policy. Social and legal labels are placeholders until real destinations are supplied. No payment method is implied.
