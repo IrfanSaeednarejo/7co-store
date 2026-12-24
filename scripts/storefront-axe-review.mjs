@@ -5,10 +5,10 @@ import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url),axe=require.resolve('axe-core/axe.min.js');
 const next=spawn(process.execPath,['../node_modules/next/dist/bin/next','start','--port','3134'],{cwd:'client',stdio:'ignore',windowsHide:true});let browser;
 try{
- for(let i=0;i<80;i++){try{await fetch('http://127.0.0.1:3134/compare');break}catch{await delay(250);if(i===79)throw Error('Next did not start')}}
+ for(let i=0;i<80;i++){try{await fetch('http://127.0.0.1:3134/track-order');break}catch{await delay(250);if(i===79)throw Error('Next did not start')}}
  browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
  const id='0123456789abcdef01234567';
- for(const path of ['/','/catalog','/compare','/cart','/checkout','/track-order','/not-a-real-page']){
+ for(const path of ['/','/catalog','/cart','/checkout','/track-order','/not-a-real-page']){
   const page=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
   if(path==='/cart'||path==='/checkout')await page.addInitScript(({id})=>localStorage.setItem('sevenco.cart.v1',JSON.stringify([{productId:id,slug:'synthetic-watch',pricePaisa:1000000,quantity:1}])),{id});
   await page.route('**/api/cart/verify',route=>route.fulfill({json:{data:[{id,slug:'synthetic-watch',state:'ready',name:'Synthetic Watch',pricePaisa:1000000,available:true,quantityLimit:2,image:null}]}}));

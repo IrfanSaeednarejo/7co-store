@@ -7,12 +7,12 @@ const require = createRequire(import.meta.url);
 const next = spawn(process.execPath, ['../node_modules/next/dist/bin/next','start','--port','3155'], {cwd:'client', stdio:'ignore', windowsHide:true, env:{...process.env,NEXT_PUBLIC_API_BASE_URL:'http://127.0.0.1:4999/api/v1'}});
 let browser;
 try {
-  for (let i=0;i<80;i++) { try { await fetch('http://127.0.0.1:3155/compare'); break; } catch { await delay(250); if(i===79) throw Error('Next did not start'); } }
+  for (let i=0;i<80;i++) { try { await fetch('http://127.0.0.1:3155/track-order'); break; } catch { await delay(250); if(i===79) throw Error('Next did not start'); } }
   browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
   const context=await browser.newContext({viewport:{width:390,height:844},colorScheme:'light',reducedMotion:'reduce'});
   await context.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
   const page=await context.newPage();
-  await page.goto('http://127.0.0.1:3155/compare',{waitUntil:'networkidle'});
+  await page.goto('http://127.0.0.1:3155/track-order',{waitUntil:'networkidle'});
   await page.locator('#store-appearance').waitFor();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
   await page.locator('#store-appearance').selectOption('dark');
@@ -27,7 +27,7 @@ try {
   await second.emulateMedia({colorScheme:'dark'});
   await second.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
   console.log('PASS: device default, selection, reload, storefront/admin persistence, cross-tab and system changes');
-  for(const width of [320,390,768,1440]) for(const mode of ['light','dark']) for(const path of ['/','/catalog','/compare','/cart','/checkout','/track-order','/admin/login']) {
+  for(const width of [320,390,768,1440]) for(const mode of ['light','dark']) for(const path of ['/','/catalog','/cart','/checkout','/track-order','/admin/login']) {
     const p=await context.newPage(); await p.setViewportSize({width,height:900}); await p.emulateMedia({colorScheme:mode});
     await p.addInitScript(mode=>localStorage.setItem('sevenco.theme.v1',mode),mode);
     await p.goto(`http://127.0.0.1:3155${path}`,{waitUntil:'load'});
@@ -43,17 +43,17 @@ try {
   }
   const noStorage=await browser.newPage({colorScheme:'light'});
   await noStorage.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked')}}));
-  await noStorage.goto('http://127.0.0.1:3155/compare',{waitUntil:'networkidle'});
+  await noStorage.goto('http://127.0.0.1:3155/track-order',{waitUntil:'networkidle'});
   await noStorage.locator('#store-appearance').selectOption('dark');
   assert.equal(await noStorage.locator('html').getAttribute('data-theme'),'dark');
   console.log('PASS: blocked storage still permits changes');
   const noJsContext=await browser.newContext({javaScriptEnabled:false,colorScheme:'light'});
   const noJs=await noJsContext.newPage();
-  await noJs.goto('http://127.0.0.1:3155/compare',{waitUntil:'load'});
+  await noJs.goto('http://127.0.0.1:3155/track-order',{waitUntil:'load'});
   assert.equal(await noJs.evaluate(()=>getComputedStyle(document.documentElement).colorScheme),'light');
   await noJsContext.close();
   const menu=await context.newPage(); await menu.setViewportSize({width:320,height:800});
-  await menu.goto('http://127.0.0.1:3155/compare',{waitUntil:'load'});
+  await menu.goto('http://127.0.0.1:3155/track-order',{waitUntil:'load'});
   await menu.getByRole('button',{name:'Open menu'}).click();
   await menu.locator('#nav-appearance').focus();
   assert.equal(await menu.evaluate(()=>document.activeElement?.id),'nav-appearance');

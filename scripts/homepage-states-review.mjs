@@ -22,11 +22,12 @@ try {
   const page=await browser.newPage({viewport:{width,height:900},reducedMotion:'reduce'});
   await page.route('**/_next/image?**', route=>route.fulfill({status:200,contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a2QAAAABJRU5ErkJggg==','base64')}));
   await page.goto('http://127.0.0.1:3123/',{waitUntil:'networkidle'});
-  assert.equal(await page.getByRole('heading',{name:'Synthetic watch',exact:true}).count(),1);
+  assert.equal(await page.getByRole('link',{name:'View watch: Synthetic watch'}).count(),1);
+  assert.equal(await page.getByRole('heading',{name:'Another synthetic watch',exact:true}).count(),1);
   assert.equal(await page.getByRole('link',{name:/Synthetic category/}).getAttribute('href'),'/catalog?category=synthetic-category');
-  assert.equal(await page.getByRole('link',{name:'Compare watches'}).getAttribute('href'),'/compare');
+  assert.equal(await page.getByRole('link',{name:'Explore watches'}).getAttribute('href'),'/catalog');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  assert.equal(await page.getByRole('img',{name:'Synthetic watch photograph'}).count(),2);
+  assert.equal(await page.getByRole('img',{name:'Synthetic watch photograph'}).count(),1);
   await page.keyboard.press('Tab'); assert.ok(await page.evaluate(()=>document.activeElement!==document.body));
   await page.screenshot({path:`docs/ui/screenshots/homepage-populated-${width}.png`,fullPage:true});
   await page.close();

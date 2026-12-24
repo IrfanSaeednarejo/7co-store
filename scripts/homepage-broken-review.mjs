@@ -24,7 +24,7 @@ try {
   await page.goto('http://127.0.0.1:3123/',{waitUntil:'networkidle'});
   assert.equal(await page.getByRole('heading',{name:'Synthetic watch',exact:true}).count(),1);
   assert.equal(await page.getByRole('link',{name:/Synthetic category/}).getAttribute('href'),'/catalog?category=synthetic-category');
-  assert.equal(await page.getByRole('link',{name:'Compare watches'}).getAttribute('href'),'/compare');
+  assert.equal(await page.getByRole('link',{name:'Explore watches'}).getAttribute('href'),'/catalog');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   await page.getByText('Product image unavailable',{exact:true}).waitFor(); assert.equal(await page.getByText('Image unavailable',{exact:true}).count(),2); assert.equal(await page.getByRole('img',{name:'Synthetic watch photograph'}).count(),0); assert.equal(await page.getByRole('link',{name:'Synthetic watch',exact:true}).first().getAttribute('href'),'/products/synthetic-watch'); console.log('PASS hero image fallback at',width);
   await page.keyboard.press('Tab'); assert.ok(await page.evaluate(()=>document.activeElement!==document.body));

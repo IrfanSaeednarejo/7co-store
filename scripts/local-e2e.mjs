@@ -302,7 +302,7 @@ try {
       images: [], specifications: [{ name: "Movement", value: movement }],
       inventory: { trackQuantity: true, physicalStock: 4, reservedStock: 0, revision: 1, reconciledAt: new Date() } });
   }
-  stage = "Phase 8 discovery and comparison";
+  stage = "Phase 8 discovery";
   const skuSearch = await (await fetch(apiBase + "/products?q=E2E-001")).json();
   assert.equal(skuSearch.data[0].slug, "meridian-review-watch");
   const categorySearch = await (await fetch(apiBase + "/products?q=Mechanical")).json();
@@ -319,38 +319,16 @@ try {
   const verification = (await checked.json()).data;
   assert.equal(verification[0].quantityLimit, 15);
   assert.equal(verification[1].state, "missing");
-  const compareBrowser = await context(390, "reduce");
-  const comparePage = await compareBrowser.newPage();
-  await comparePage.goto(web + "/catalog");
-  await comparePage.getByRole("button", { name: "Compare watch" }).first().focus();
-  await comparePage.keyboard.press("Enter");
-  for (let index = 0; index < 2; index++) await comparePage.getByRole("button", { name: "Compare watch" }).first().click();
-  await comparePage.getByRole("button", { name: "Compare watch" }).first().click();
-  await comparePage.getByText("Compare up to three watches. Remove one first.").waitFor();
-  let comparisonReads = 0;
-  await comparePage.route("**/api/compare", async (route) => {
-    comparisonReads++;
-    if (comparisonReads === 1) await route.fulfill({ status: 503, contentType: "application/json", body: "{}" });
-    else await route.continue();
-  });
-  await comparePage.getByRole("link", { name: "View comparison (3)" }).first().click();
-  await comparePage.getByRole("heading", { name: "Compare watches" }).waitFor();
-  await comparePage.getByRole("button", { name: "Try again" }).click();
-  await comparePage.locator("table thead th").first().waitFor();
-  await comparePage.unroute("**/api/compare");
-  assert.equal(await comparePage.locator("table thead th").count(), 4);
-  assert(await comparePage.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await Product.updateOne({ sku: "E2E-002" }, { $set: { pricePaisa: 2100000 } });
-  await comparePage.reload();
-  await comparePage.getByText(/21,000/).waitFor();
-  await Product.updateOne({ sku: "E2E-003" }, { $set: { status: "archived" } });
-  await comparePage.reload();
-  await comparePage.getByText("No longer published").waitFor();
-  await comparePage.getByRole("button", { name: "Remove", exact: true }).first().click();
-  await comparePage.getByRole("button", { name: "Clear comparison" }).click();
-  await comparePage.getByText("No watches selected").waitFor();
-  await compareBrowser.close();
-  console.log("Phase 8 SKU/category search, combined filters, cart batch and mobile comparison passed.");
+  const discoveryBrowser = await context(390, "reduce");
+  const discoveryPage = await discoveryBrowser.newPage();
+  await discoveryPage.addInitScript(() => localStorage.setItem("sevenco.compare.v1", JSON.stringify(["old-watch"])));
+  await discoveryPage.goto(web + "/catalog");
+  assert.equal(await discoveryPage.evaluate(() => localStorage.getItem("sevenco.compare.v1")), null);
+  assert.equal(await discoveryPage.getByRole("button", { name: "Compare watch" }).count(), 0);
+  assert.equal((await discoveryPage.goto(web + "/compare")).status(), 404);
+  assert.equal((await discoveryPage.request.post(web + "/api/compare")).status(), 404);
+  await discoveryBrowser.close();
+  console.log("Phase 8 SKU/category search, combined filters, cart batch and comparison removal passed.");
   stage = "Phase 8 reconciliation, inventory paging and reporting";
   const discrepancyProduct = await Product.create({ name: "Synthetic discrepancy", slug: "synthetic-discrepancy", sku: "E2E-DIFF",
     pricePaisa: 100000, currency: "PKR", brandId: brand._id, categoryIds: [category._id], status: "draft",

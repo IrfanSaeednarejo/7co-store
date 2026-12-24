@@ -125,7 +125,7 @@ try {
     );
     assert.equal(
       await header.getByRole("link", { name: "Compare", exact: true }).count(),
-      width >= 800 ? 1 : 0,
+      0,
     );
   }
   await page.setViewportSize({ width: 390, height: 844 });
@@ -181,7 +181,7 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   await toggle().click();
   await header.getByText("No collections to browse yet.").waitFor();
-  assert.equal(await header.getByRole("link", { name: "Compare", exact: true }).count(), 1);
+  assert.equal(await header.getByRole("link", { name: "Compare", exact: true }).count(), 0);
   mode = "error";
   await page.reload({ waitUntil: "networkidle" });
   await toggle().click();
@@ -198,7 +198,8 @@ try {
     color: getComputedStyle(el).color,
   }));
   assert(!adminStyle.font.includes("Sevenco Inter"));
-  assert.equal(adminStyle.background, "rgb(9, 10, 12)");
+  const activeTheme = await page.locator("html").getAttribute("data-theme");
+  assert.equal(adminStyle.background, activeTheme === "light" ? "rgb(247, 250, 248)" : "rgb(9, 10, 12)");
   await page.screenshot({ path: out + "navbar-admin-unchanged.png" });
   await writeFile(
     out + "navbar-checks.json",
