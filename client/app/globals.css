@@ -114,11 +114,28 @@ html:has(.cart-drawer[open]) {
 @keyframes button-border-glow { to { --button-glow-angle: 360deg; } }
 @media (hover: hover) {
   :where(button):not(:disabled):hover::after {
-    background: var(--sf-accent);
+    background: #34d59a;
     animation-play-state: paused;
   }
-  body:has(#admin-appearance) :where(button):not(:disabled):hover::after { background: var(--ui-accent); }
 }
 @media (prefers-reduced-motion: reduce) {
   :where(button):not(:disabled)::after { animation: none; }
+}
+
+/* Shared button appearance; each control keeps its own dimensions and border. */
+button {
+  background-color: #34d59a !important;
+  color: #000 !important;
+  font-family: FooterInter, sans-serif;
+  font-size: .75rem !important;
+  font-weight: 700 !important;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+button:disabled { cursor: not-allowed; }
+button > .text-secondary { color: inherit; }
+button:focus-visible {
+  outline: 2px solid #34d59a !important;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 2px #000;
 }
