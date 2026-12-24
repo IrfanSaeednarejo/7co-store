@@ -425,32 +425,62 @@ export function StorefrontFooter() {
   return (
     <footer className={footerStyles.footer}>
       <div className={footerStyles.inner}>
-        <div className={footerStyles.intro}>
+        <section className={footerStyles.intro} aria-labelledby="footer-newsletter-heading">
           <div className={footerStyles.introCopy}>
-            <h2>Sevenco Store</h2>
-            <p>Browse watches, compare your choices, and submit an order request for manual processing.</p>
+            <h2 id="footer-newsletter-heading">Stay in the loop</h2>
+            <p>For the moments that matter. Discover new watches, fresh arrivals, and stories from Sevenco Store.</p>
           </div>
-        </div>
-        <div className={footerStyles.information}>
-          <Link href="/" className={footerStyles.brand}>Sevenco Store</Link>
-          <nav aria-label="Footer navigation" className={footerStyles.navigation}>
-            <div className={footerStyles.group}>
-              <h2>Shop</h2>
+          <div className={footerStyles.newsletter}>
+            <fieldset disabled aria-describedby="newsletter-unavailable">
+              <label htmlFor="footer-email">Your email <span aria-hidden="true">*</span></label>
+              <input id="footer-email" type="email" name="email" autoComplete="email" required />
+              <label className={footerStyles.consent}>
+                <input type="checkbox" name="consent" required />
+                <span>I agree to receive updates and accept the privacy policy.</span>
+              </label>
+              <button type="button">Register</button>
+            </fieldset>
+            <p id="newsletter-unavailable" className={footerStyles.notice}>Newsletter registration is coming soon.</p>
+          </div>
+        </section>
+        <section className={footerStyles.information} aria-label="Store information">
+          <div className={footerStyles.group}>
+            <Link href="/" className={footerStyles.brand}>Sevenco Store</Link>
+            <p className={footerStyles.placeholder}>Example address</p>
+            <address>Sevenco Store<br />123 Watch Street<br />Lahore, Pakistan</address>
+          </div>
+          <div className={footerStyles.group}>
+            <h2>Email</h2>
+            <p className={footerStyles.placeholder}>Example details</p>
+            <p>Monday &ndash; Friday<br />9:00 am &ndash; 6:00 pm</p>
+            <p>Support and questions<br /><span className={footerStyles.exampleEmail}>hello@example.com</span></p>
+          </div>
+          <div className={footerStyles.group}>
+            <h2>Phone</h2>
+            <p className={footerStyles.placeholder}>Example details</p>
+            <p>Monday &ndash; Friday<br />9:00 am &ndash; 6:00 pm</p>
+            <p>Customer support<br />+92 000 000 0000</p>
+          </div>
+          <div className={footerStyles.group}>
+            <h2>Follow us</h2>
+            <p>Instagram<br />YouTube<br />Facebook</p>
+            <p className={footerStyles.notice}>Social links coming soon.</p>
+          </div>
+        </section>
+        <div className={footerStyles.bottom}>
+          <div className={footerStyles.legal}>
+            <p>Copyright &copy; {new Date().getFullYear()} Sevenco Store. All rights reserved.</p>
+            <p>Privacy Policy &nbsp;&middot;&nbsp; Terms &nbsp;&middot;&nbsp; Returns and Warranty &nbsp;&middot;&nbsp; Legal Notice <span className={footerStyles.notice}>(coming soon)</span></p>
+          </div>
+          <div className={footerStyles.utilities}>
+            <nav aria-label="Footer navigation" className={footerStyles.navigation}>
               <Link href="/catalog">Watches</Link>
               <Link href="/compare">Compare</Link>
-            </div>
-            <div className={footerStyles.group}>
-              <h2>Orders</h2>
               <Link href="/cart">Cart</Link>
               <Link href="/track-order">Track order</Link>
-            </div>
-          </nav>
-          <div className={footerStyles.appearance}>
+            </nav>
             <AppearanceControl id="store-appearance" />
           </div>
-        </div>
-        <div className={footerStyles.legal}>
-          <p>Copyright &copy; {new Date().getFullYear()} Sevenco Store. All rights reserved.</p>
         </div>
       </div>
     </footer>
