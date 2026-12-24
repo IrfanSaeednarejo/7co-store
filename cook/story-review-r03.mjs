@@ -1,4 +1,4 @@
-﻿import {createServer} from "node:http";
+import {createServer} from "node:http";
 import {spawn} from "node:child_process";
 import {setTimeout as delay} from "node:timers/promises";
 import {mkdir} from "node:fs/promises";
@@ -66,4 +66,3 @@ try {
  await broken.close();
  console.log("PASS: image, alt, lazy loading, link, focus, reduced motion, dark theme, broken image and overflow.");
 }finally{if(browser)await browser.close();app.kill();await new Promise(r=>api.close(r));}
-

@@ -107,3 +107,4 @@
 - Captures: cook/stills/story-r03; comparisons: cook/compare/story-r03. The reference uses longer copy, while Sevenco's shorter approved copy remains unchanged.
 - Two independent critics were used. Round 3 was not independently scored; the requested 9/10 bar is not verified. Live catalog, screen-reader, physical touch and production performance were not tested.
 - Final production build, lint, sequential typecheck and git diff --check passed. Database integration suites were not run because isolated MongoDB is unavailable.
+- Owner approved the story section for the slice gate.

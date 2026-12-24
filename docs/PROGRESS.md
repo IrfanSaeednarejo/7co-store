@@ -1,6 +1,6 @@
 # Progress
 
-- Home story section implemented for review with the supplied image, approved copy, responsive sizing and existing catalog action. Isolated checks and visual critiques are recorded in cook/ROUNDS.md; user review and commit remain pending.
+- Home story section approved by the user with the supplied image, approved copy, responsive sizing and existing catalog action. Isolated checks and visual critiques are recorded in cook/ROUNDS.md.
 
 - Selected-watches reference refresh implemented for review: larger portrait cards and visible product actions preserve existing catalog data and carousel behavior. Synthetic browser checks and visual limitations are recorded in cook/ROUNDS.md; approval and commit remain pending.
 

@@ -48,5 +48,5 @@ Category names remain data-driven links to the existing filtered catalog. A cent
 ## Selected-watches reference refresh (review)
 The existing selected-watches row is restyled with larger portrait media areas, product actions inside existing links, and responsive carousel navigation. Product name, PKR price and availability remain visible. Landscape images are contained so watches are not cut off; portrait images fill the frame. The heading remains Selected watches because no bestseller ranking is available.
 
-## Story section redesign slice (review)
+## Story section redesign slice (approved)
 The home editorial section presents the owner-supplied photo with approved Sevenco copy and the existing catalog link. Its image uses responsive lazy loading with a reserved frame; mobile places the image before the copy. The image description does not identify the people or claim a company history. If the image fails, its alternative text and the catalog link remain available.
